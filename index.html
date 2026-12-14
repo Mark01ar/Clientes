@@ -282,10 +282,10 @@ function tabla(){
   }
   let F=filas().filter(x=>filtro==='todos'||(filtro==='fondos'&&x.fondos)||(filtro==='sinfondos'&&!x.fondos)||(filtro==='sinficha'&&x.sinf));
   if(q)F=F.filter(x=>norm([x.c,x.nom,x.f&&x.f.dni,x.f&&x.f.email,x.f&&x.f.tel].join(' ')).includes(q));
-  const key={c:x=>+x.c,nom:x=>norm(x.nom),aum:x=>x.aum,g:x=>x.g,gp:x=>x.gp??-9,np:x=>x.ps.length,perfil:x=>(x.f&&x.f.perfil)||'',alta:x=>(x.f&&x.f.alta)||'',nm:x=>x.nm}[sortK];
+  const key={c:x=>+x.c,nom:x=>norm(x.nom),aum:x=>x.aum,g:x=>x.g,gp:x=>x.gp??-9,np:x=>x.ps.length,perfil:x=>(x.f&&x.f.perfil)||'',alta:x=>(x.f&&x.f.alta)||'',uc:x=>ultimo(x.c),nm:x=>x.nm}[sortK];
   F=[...F].sort((a,b)=>{const A=key(a),B=key(b);return(A>B?1:A<B?-1:0)*sortD});
-  const H=[['c','Comitente'],['nom','Nombre'],['aum','AUM US$','n'],['g','Resultado US$','n'],['gp','Resultado %','n'],['np','Posiciones','n'],['perfil','Perfil'],['alta','Alta'],['nm','Movimientos','n']];
-  t.innerHTML=F.length?`<div class="tw"><table><thead><tr>${H.map(([k,l,c])=>`<th data-k="${k}" class="${c||''} ${sortK===k?'on':''}">${l}${sortK===k?(sortD>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${F.map(x=>`<tr data-c="${x.c}"><td>${x.c}</td><td class="l"><b>${esc(x.nom)}</b> ${x.sinf?'<span class="pl w">sin ficha</span>':''}${!x.fondos?'<span class="pl">sin fondos</span>':''}${x.f&&x.f.estado&&x.f.estado!=='Activa'?`<span class="pl r">${esc(x.f.estado)}</span>`:''}</td><td class="n">${x.fondos?nf(x.aum):'—'}</td><td class="n ${cls(x.g)}">${x.fondos?nf(x.g):'—'}</td><td class="n ${cls(x.gp)}">${x.fondos?pct(x.gp):'—'}</td><td class="n">${x.ps.filter(p=>p.a>=0.5).length||'—'}</td><td>${x.f&&x.f.perfil?`<span class="pl b">${esc(x.f.perfil)}</span>`:'<span class="m">—</span>'}</td><td>${fd(x.f&&x.f.alta)}</td><td class="n">${x.nm||'—'}</td></tr>`).join('')}</tbody></table></div><p class="lead" style="margin-top:8px">${nf(F.length)} clientes</p>`:'<div class="empty">No hay clientes para mostrar. Cargá tu Excel de clientes y el Listado de Cuentas en la pestaña Cargar datos.</div>';
+  const H=[['c','Comitente'],['nom','Nombre'],['aum','AUM US$','n'],['g','Resultado US$','n'],['gp','Resultado %','n'],['np','Posiciones','n'],['perfil','Perfil'],['alta','Alta'],['uc','Último contacto'],['nm','Movimientos','n']];
+  t.innerHTML=F.length?`<div class="tw"><table><thead><tr>${H.map(([k,l,c])=>`<th data-k="${k}" class="${c||''} ${sortK===k?'on':''}">${l}${sortK===k?(sortD>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${F.map(x=>`<tr data-c="${x.c}"><td>${x.c}</td><td class="l"><b>${esc(x.nom)}</b> ${x.sinf?'<span class="pl w">sin ficha</span>':''}${!x.fondos?'<span class="pl">sin fondos</span>':''}${x.f&&x.f.estado&&x.f.estado!=='Activa'?`<span class="pl r">${esc(x.f.estado)}</span>`:''}</td><td class="n">${x.fondos?nf(x.aum):'—'}</td><td class="n ${cls(x.g)}">${x.fondos?nf(x.g):'—'}</td><td class="n ${cls(x.gp)}">${x.fondos?pct(x.gp):'—'}</td><td class="n">${x.ps.filter(p=>p.a>=0.5).length||'—'}</td><td>${x.f&&x.f.perfil?`<span class="pl b">${esc(x.f.perfil)}</span>`:'<span class="m">—</span>'}</td><td>${fd(x.f&&x.f.alta)}</td><td>${fd(ultimo(x.c))||'<span class="m">—</span>'}</td><td class="n">${x.nm||'—'}</td></tr>`).join('')}</tbody></table></div><p class="lead" style="margin-top:8px">${nf(F.length)} clientes</p>`:'<div class="empty">No hay clientes para mostrar. Cargá tu Excel de clientes y el Listado de Cuentas en la pestaña Cargar datos.</div>';
   t.querySelectorAll('th[data-k]').forEach(h=>h.onclick=()=>{const k=h.dataset.k;if(sortK===k)sortD=-sortD;else{sortK=k;sortD=['nom','perfil','c'].includes(k)?1:-1}tabla()});
   t.querySelectorAll('tr[data-c]').forEach(r=>r.onclick=()=>ficha(r.dataset.c));
 }
@@ -299,7 +299,7 @@ function ficha(c,pi){
   const mv=c?(D.movs[c]||[]):[];
   const L=LL();
   const fld=(k,l,t='text')=>`<label><span>${l}</span><input type="${t}" data-k="${k}" value="${esc(f[k]??'')}"></label>`;
-  $('#mbody').innerHTML=`<div class="mh"><b>${esc(f.nom||'Nuevo cliente')}</b><span class="tx">${c?'Comitente '+esc(c):''}</span>${x&&x.sinf?'<span class="pl w">sin ficha</span>':''}${p?'<span class="pl w">pendiente</span>':''}<span class="sp"></span>${c?'<button class="btnl sm" id="fmvb">Cargar movimientos</button>':''}${x&&x.fondos?'<button class="btnp sm" id="finf">Generar informe</button>':''}<button class="btnl sm" id="mx">Cerrar</button></div>
+  $('#mbody').innerHTML=`<div class="mh"><b>${esc(f.nom||'Nuevo cliente')}</b><span class="tx">${c?'Comitente '+esc(c):''}</span>${x&&x.sinf?'<span class="pl w">sin ficha</span>':''}${p?'<span class="pl w">pendiente</span>':''}<span class="sp"></span>${c?'<button class="btnl sm" id="fwa">WhatsApp</button><button class="btnl sm" id="fmvb">Cargar movimientos</button>':''}${x&&x.fondos?'<button class="btnp sm" id="finf">Generar informe</button>':''}<button class="btnl sm" id="mx">Cerrar</button></div>
   ${x&&x.fondos?`<div class="minik"><div><b>${usd(x.aum)}</b><span>AUM al ${fd(L.f)}</span></div><div><b class="${cls(x.g)}">${usd(x.g)}</b><span>Resultado según listado</span></div><div><b class="${cls(x.gp)}">${pct(x.gp)}</b><span>Resultado % según listado</span></div><div><b>${ps.length}</b><span>Posiciones</span></div></div>`:''}
   <h2>Datos del cliente</h2>
   <div class="fg">${fld('c','Comitente')}${fld('nom','Nombre')}${fld('dni','DNI / CUIT')}${fld('tel','Teléfono')}${fld('email','Email','email')}${fld('ocup','Ocupación')}${fld('alta','Fecha de alta','date')}
@@ -308,6 +308,7 @@ function ficha(c,pi){
   <h2>Notas <span>· ${f.notas.length}</span></h2>
   <div style="display:flex;gap:8px;align-items:flex-start"><textarea id="nt" rows="2" placeholder="Nueva nota (cómo prefiere que le hablen, qué charlaron, pendientes…)"></textarea><button class="btnl" id="nadd">Agregar</button></div>
   <div class="notas" id="nl"></div>
+  ${c?bloqueContactos(c):''}
   ${x&&x.fondos?bloqueRiesgo(x):''}
   ${ps.length?`<h2>Cartera <span>· Listado de Cuentas al ${fd(L.f)}</span></h2><div class="tw" style="max-height:340px"><table class="nohov"><thead><tr><th>Ticker</th><th>Tipo</th><th class="n">Nominales</th><th class="n">PPC</th><th class="n">AUM US$</th><th class="n">Días</th><th class="n">Resultado US$</th><th class="n">%</th></tr></thead><tbody>${ps.map(q=>`<tr><td><b>${esc(q.t)}</b></td><td class="m">${GR[clasif(q.t).g][0]}</td><td class="n">${nf(q.q,q.q%1?2:0)}</td><td class="n">${nf(q.p,4)}</td><td class="n">${nf(q.a)}</td><td class="n">${q.d??'—'}</td><td class="n ${cls(q.g)}">${nf(q.g)}</td><td class="n ${cls(q.gp)}">${q.gp===-1?'—':pct(q.gp)}</td></tr>`).join('')}</tbody></table></div>`:''}
   ${c?`<h2>Movimientos <span>· ${mv.length?mv.length+' registros, del '+fd(mv[mv.length-1].f)+' al '+fd(mv[0].f):'sin cargar'}</span></h2>${mv.length?`<div class="tw" style="max-height:340px"><table class="nohov"><thead><tr><th>Fecha</th><th>Tipo</th><th>Descripción</th><th>Ticker</th><th class="n">Cantidad</th><th class="n">Precio</th><th>Moneda</th><th class="n">Importe</th></tr></thead><tbody>${mv.map(m=>`<tr><td>${fd(m.f)}</td><td class="m">${esc(m.tp)}</td><td class="l">${esc(m.ds)}</td><td><b>${esc(m.tk)}</b></td><td class="n">${m.q?nf(m.q,m.q%1?2:0):''}</td><td class="n">${m.p>0?nf(m.p,2):''}</td><td class="m">${esc(m.mo)}</td><td class="n ${cls(m.im)}">${nf(m.im,2)}</td></tr>`).join('')}</tbody></table></div><div class="row" style="margin-top:8px"><button class="btnd sm" id="mvdel">Borrar movimientos de este cliente</button></div>`:'<p class="lead">Subí el Excel de movimientos de este cliente en Cargar datos.</p>'}`:''}
@@ -319,6 +320,8 @@ function ficha(c,pi){
   $('#mx').onclick=cerrar;$('#fcan').onclick=cerrar;
   if($('#fmvb'))$('#fmvb').onclick=()=>{const i=$('#fmv');i.onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)movsFicha(c,f)};i.click()};
   if($('#finf'))$('#finf').onclick=()=>editorInforme(c);
+  if($('#fwa'))$('#fwa').onclick=()=>waModal(c,'gen',null,true);
+  if($('#kadd'))$('#kadd').onclick=async()=>{await registrar(c,$('#kc').value,$('#km').value.trim());ficha(c);toast('Contacto registrado')};
   $('#fok').onclick=async()=>{
     $('#mbody').querySelectorAll('[data-k]').forEach(i=>f[i.dataset.k]=i.value.trim());f.email=limpiaMail(f.email);
     const pend=$('#nt').value.trim();if(pend)f.notas.unshift({f:hoy(),t:pend});
@@ -681,8 +684,9 @@ function editorInforme(c){
   <label><span>Contexto del período (pregunta 02)</span><textarea id="ictx" rows="5" placeholder="Qué pasó en los mercados en este período, en dos o tres oraciones.">${esc(D.meta.ctxInf||ctxDef)}</textarea></label>
   <label><span>Comentario final (opcional, va en "En síntesis")</span><textarea id="icom" rows="2"></textarea></label></div>
   <p class="lead" style="margin-top:6px">El texto de contexto queda guardado para el próximo informe, así lo escribís una vez por mes.</p>
-  <div class="foot"><span class="sp"></span><button class="btnp" id="igo">Ver informe</button></div>`;
+  <div class="foot"><button class="btnl" id="iwa">Avisar por WhatsApp</button><span class="sp"></span><button class="btnp" id="igo">Ver informe</button></div>`;
   $('#ix').onclick=()=>ficha(c);
+  $('#iwa').onclick=()=>waModal(c,'inf',null,true);
   $('#igo').onclick=async()=>{
     const sinPend=[...document.querySelectorAll('.pd')].filter(i=>!i.checked).map(i=>i.value);
     const o={nombre:$('#inom').value.trim()||nombre,contexto:$('#ictx').value.trim(),coment:$('#icom').value.trim(),sinPend};
@@ -721,23 +725,76 @@ function vHoy(){
   const C=cobros(t0,addDias(t0,hDias)),c7=cobros(t0,addDias(t0,7));
   const sum=a=>a.reduce((s,r)=>s+r.cu+r.am,0),nc=a=>new Set(a.map(r=>r.c)).size;
   const LQ=liquidez().filter(r=>r.liq>=Math.max(1,hMin)&&r.pct>=hPct).sort((a,b)=>b.liq-a.liq);
-  const dias=[...new Set(C.map(r=>r.f))];
+  const dias=[...new Set(C.map(r=>r.f))],SC=sinContacto();
   el.innerHTML=`<div class="kpis">
   <div class="kpi e"><b>${usd(sum(c7))}</b><span>Cobros de ${nf(nc(c7))} clientes en los próximos 7 días</span></div>
   <div class="kpi s"><b>${usd(sum(C))}</b><span>Cobros de ${nf(nc(C))} clientes en los próximos ${hDias} días</span></div>
-  <div class="kpi w"><b>${usd(LQ.reduce((s,r)=>s+r.liq,0))}</b><span>Liquidez de ${nf(LQ.length)} clientes según el filtro</span></div></div>
+  <div class="kpi w"><b>${usd(LQ.reduce((s,r)=>s+r.liq,0))}</b><span>Liquidez de ${nf(LQ.length)} clientes según el filtro</span></div>
+  <div class="kpi"><b>${nf(SC.length)}</b><span>Clientes con fondos sin contacto hace ${hSin} días o más</span></div></div>
   <h2>Agenda de cobros <span>· cupones y amortizaciones según los flujos de RF y los nominales del listado al ${fd(L.f)}</span></h2>
   <div class="controls"><div class="seg" id="hd">${[[7,'7 días'],[15,'15 días'],[30,'30 días'],[60,'60 días']].map(([k,t])=>`<button data-d="${k}" class="${hDias===k?'on':''}">${t}</button>`).join('')}</div></div>
-  ${C.length?`<div class="tw" style="max-height:52vh"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Instrumento</th><th class="n">Cupón US$</th><th class="n">Amortización US$</th><th class="n">Total US$</th><th>Paga en</th></tr></thead><tbody>${dias.map(f=>{const R=C.filter(r=>r.f===f);return`<tr class="nohov" style="cursor:default"><td colspan="5" style="background:var(--panel2);color:var(--acc);font-weight:700">${fd(f)} · ${R.length} ${R.length===1?'pago':'pagos'}</td><td class="n" style="background:var(--panel2)"><b>${nf(sum(R))}</b></td><td style="background:var(--panel2)"></td></tr>`+R.map(r=>`<tr data-c="${r.c}"><td class="m">${fd(r.f)}</td><td class="l"><b>${esc(r.n)}</b> <span class="m">${r.c}</span></td><td><b>${esc(r.t)}</b> <span class="m">${esc(MK.nm[r.t]||'')}</span></td><td class="n">${nf(r.cu,2)}</td><td class="n">${r.am?nf(r.am,2):'—'}</td><td class="n"><b>${nf(r.cu+r.am,2)}</b></td><td class="m">${esc(r.mo)}</td></tr>`).join('')}).join('')}</tbody></table></div>`:'<div class="empty">No hay cobros en este período.</div>'}
+  ${C.length?`<div class="tw" style="max-height:52vh"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Instrumento</th><th class="n">Cupón US$</th><th class="n">Amortización US$</th><th class="n">Total US$</th><th>Paga en</th><th></th></tr></thead><tbody>${dias.map(f=>{const R=C.filter(r=>r.f===f);return`<tr class="nohov" style="cursor:default"><td colspan="5" style="background:var(--panel2);color:var(--acc);font-weight:700">${fd(f)} · ${R.length} ${R.length===1?'pago':'pagos'}</td><td class="n" style="background:var(--panel2)"><b>${nf(sum(R))}</b></td><td style="background:var(--panel2)"></td><td style="background:var(--panel2)"></td></tr>`+R.map(r=>`<tr data-c="${r.c}"><td class="m">${fd(r.f)}</td><td class="l"><b>${esc(r.n)}</b> <span class="m">${r.c}</span></td><td><b>${esc(r.t)}</b> <span class="m">${esc(MK.nm[r.t]||'')}</span></td><td class="n">${nf(r.cu,2)}</td><td class="n">${r.am?nf(r.am,2):'—'}</td><td class="n"><b>${nf(r.cu+r.am,2)}</b></td><td class="m">${esc(r.mo)}</td><td><button class="btnl sm wa" data-c="${r.c}" data-t="cob" data-x="${esc(JSON.stringify({f:r.f,det:'el pago de '+(r.am?'renta y amortización':'renta')+' de '+(MK.nm[r.t]||r.t)+' ('+r.t+')',m:Math.round(r.cu+r.am)}))}">WhatsApp</button></td></tr>`).join('')}).join('')}</tbody></table></div>`:'<div class="empty">No hay cobros en este período.</div>'}
   <h2>Plata parada <span>· pesos y dólares líquidos y fondos money market</span></h2>
   <div class="controls"><span class="lbl">Mínimo</span><div class="seg" id="hm">${[[0,'Todos'],[500,'US$ 500'],[1000,'US$ 1.000'],[5000,'US$ 5.000']].map(([k,t])=>`<button data-m="${k}" class="${hMin===k?'on':''}">${t}</button>`).join('')}</div><span class="lbl">Parte de la cartera</span><div class="seg" id="hp">${[[0,'Cualquiera'],[0.2,'20% o más'],[0.5,'50% o más']].map(([k,t])=>`<button data-p="${k}" class="${hPct===k?'on':''}">${t}</button>`).join('')}</div></div>
-  ${LQ.length?`<div class="tw" style="max-height:52vh"><table><thead><tr><th>Comitente</th><th>Cliente</th><th>Perfil</th><th class="n">AUM US$</th><th class="n">En pesos US$</th><th class="n">En dólares US$</th><th class="n">Liquidez</th><th class="n">% cartera</th><th class="n">Cobra en 30 días</th></tr></thead><tbody>${LQ.map(r=>`<tr data-c="${r.x.c}"><td>${r.x.c}</td><td class="l"><b>${esc(r.x.nom)}</b>${r.x.sinf?' <span class="pl w">sin ficha</span>':''}</td><td>${r.x.f&&r.x.f.perfil?`<span class="pl b">${esc(r.x.f.perfil)}</span>`:'<span class="m">—</span>'}</td><td class="n">${nf(r.x.aum)}</td><td class="n">${r.ars>=1?nf(r.ars):'—'}</td><td class="n">${r.us>=1?nf(r.us):'—'}</td><td class="n"><b>${nf(r.liq)}</b></td><td class="n">${nf(r.pct*100,0)}%</td><td class="n ${r.cob?'up':''}">${r.cob?nf(r.cob):'—'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Ningún cliente cumple el filtro.</div>'}
+  ${LQ.length?`<div class="tw" style="max-height:52vh"><table><thead><tr><th>Comitente</th><th>Cliente</th><th>Perfil</th><th class="n">AUM US$</th><th class="n">En pesos US$</th><th class="n">En dólares US$</th><th class="n">Liquidez</th><th class="n">% cartera</th><th class="n">Cobra en 30 días</th><th></th></tr></thead><tbody>${LQ.map(r=>`<tr data-c="${r.x.c}"><td>${r.x.c}</td><td class="l"><b>${esc(r.x.nom)}</b>${r.x.sinf?' <span class="pl w">sin ficha</span>':''}</td><td>${r.x.f&&r.x.f.perfil?`<span class="pl b">${esc(r.x.f.perfil)}</span>`:'<span class="m">—</span>'}</td><td class="n">${nf(r.x.aum)}</td><td class="n">${r.ars>=1?nf(r.ars):'—'}</td><td class="n">${r.us>=1?nf(r.us):'—'}</td><td class="n"><b>${nf(r.liq)}</b></td><td class="n">${nf(r.pct*100,0)}%</td><td class="n ${r.cob?'up':''}">${r.cob?nf(r.cob):'—'}</td><td><button class="btnl sm wa" data-c="${r.x.c}" data-t="liq" data-x="${esc(JSON.stringify({m:Math.round(r.liq)}))}">WhatsApp</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Ningún cliente cumple el filtro.</div>'}
+  <h2>Sin contacto <span>· clientes con fondos, de mayor a menor AUM</span></h2>
+  <div class="controls"><div class="seg" id="hs">${[[30,'30 días'],[60,'60 días'],[90,'90 días']].map(([k,t])=>`<button data-s="${k}" class="${hSin===k?'on':''}">${t}</button>`).join('')}</div></div>
+  ${SC.length?`<div class="tw" style="max-height:52vh"><table><thead><tr><th>Comitente</th><th>Cliente</th><th>Perfil</th><th class="n">AUM US$</th><th>Último contacto</th><th class="n">Días</th><th></th></tr></thead><tbody>${SC.map(r=>`<tr data-c="${r.x.c}"><td>${r.x.c}</td><td class="l"><b>${esc(r.x.nom)}</b>${r.x.sinf?' <span class="pl w">sin ficha</span>':''}</td><td>${r.x.f&&r.x.f.perfil?`<span class="pl b">${esc(r.x.f.perfil)}</span>`:'<span class="m">—</span>'}</td><td class="n">${nf(r.x.aum)}</td><td>${r.u?fd(r.u):'<span class="m">nunca registrado</span>'}</td><td class="n">${r.d??'—'}</td><td><button class="btnl sm wa" data-c="${r.x.c}" data-t="gen">WhatsApp</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Todos los clientes con fondos tuvieron contacto en este período.</div>'}
   <p class="lead" style="margin-top:10px">Liquidez: pesos y dólares líquidos y los fondos money market (${[...MM].join(', ')}). Los demás FCI cuentan como invertidos. Los cobros usan los nominales del último listado: si el cliente vendió después, no se actualiza hasta el próximo listado.</p>`;
   el.querySelectorAll('#hd button').forEach(b=>b.onclick=()=>{hDias=+b.dataset.d;vHoy()});
   el.querySelectorAll('#hm button').forEach(b=>b.onclick=()=>{hMin=+b.dataset.m;vHoy()});
   el.querySelectorAll('#hp button').forEach(b=>b.onclick=()=>{hPct=+b.dataset.p;vHoy()});
+  el.querySelectorAll('#hs button').forEach(b=>b.onclick=()=>{hSin=+b.dataset.s;vHoy()});
+  wireWa(el);
   el.querySelectorAll('tr[data-c]').forEach(r=>r.onclick=()=>ficha(r.dataset.c));
 }
+
+const WA_T={gen:'Saludo',cob:'Cobro de renta',liq:'Plata disponible',inf:'Informe listo'};
+let hSin=60;
+function contactos(c){if(!D.contactos)D.contactos={};return D.contactos[c]||[]}
+function ultimo(c){const L=contactos(c);return L.length?L.reduce((a,b)=>a.f>=b.f?a:b).f:''}
+function diasDesde(f){return f?Math.floor((new Date(hoy())-new Date(f))/864e5):null}
+async function registrar(c,canal,motivo){if(!D.contactos)D.contactos={};(D.contactos[c]||(D.contactos[c]=[])).push({f:hoy(),canal,motivo:motivo||''});await guardar()}
+function trato(c){const f=D.clientes[c];if(f&&f.trato)return f.trato;const n=String((f&&f.nom)||nombreDe(c)||'').trim(),w=n.split(/\s+/).filter(Boolean);if(!w.length)return'';const cap=s=>s.charAt(0).toUpperCase()+s.slice(1).toLowerCase();return cap(!f&&w.length>1?w[1]:w[0])}
+function telWa(t){let d=String(t||'').replace(/\D/g,'');if(!d)return'';if(d.startsWith('00'))d=d.slice(2);if(d.startsWith('54'))d=d.slice(2).replace(/^9/,'');d=d.replace(/^0/,'');if(d.length>10){for(const i of[2,3,4])if(d.slice(i,i+2)==='15'&&d.length-2===10){d=d.slice(0,i)+d.slice(i+2);break}}return d.length===10?'549'+d:d.length>10?d:''}
+function textoWa(tipo,n,x){
+  const h=`Hola ${n||''}, ¿cómo estás?`.replace(' ,',',');
+  if(tipo==='cob')return`${h} ${x&&x.f?`El ${fd(x.f)}`:'En estos días'} se acredita ${x&&x.det?x.det:'una renta de tus bonos'}${x&&x.m?` por ${usd(x.m)}`:''}. Si te parece, vemos juntos qué hacer con ese dinero.`;
+  if(tipo==='liq')return`${h} Vi que en la cuenta tenés ${x&&x.m?usd(x.m):'dinero'} disponibles. Si te interesa, te comento un par de alternativas para que no queden sin rendimiento.`;
+  if(tipo==='inf')return`${h} Te preparé la revisión de tu cartera con el resultado del período. Si te parece, te la envío y la vemos cuando puedas.`;
+  return`${h} `;
+}
+function waModal(c,tipo,x,volver){
+  const f=D.clientes[c]||null,tel=f&&f.tel||'';let tp=tipo||'gen',n=trato(c);
+  const pintar=()=>{
+    $('#mbody').innerHTML=`<div class="mh"><b>WhatsApp · ${esc((f&&f.nom)||nombreDe(c))}</b><span class="tx">Comitente ${esc(c)}</span><span class="sp"></span><button class="btnl sm" id="wx">Cerrar</button></div>
+    <div class="controls" style="margin-top:10px"><div class="seg" id="wt">${Object.entries(WA_T).map(([k,t])=>`<button data-t="${k}" class="${tp===k?'on':''}">${t}</button>`).join('')}</div></div>
+    <div class="fg" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))"><label><span>Teléfono</span><input type="text" id="wtel" value="${esc(tel)}" placeholder="Ej. 11 2345 6789"></label><label><span>Cómo lo saludás</span><input type="text" id="wn" value="${esc(n)}"></label></div>
+    <label class="lbl" style="display:block;margin:12px 0 4px">Mensaje</label><textarea id="wm" rows="5">${esc(textoWa(tp,n,x))}</textarea>
+    <p class="lead" id="wnum" style="margin-top:8px"></p>
+    <div class="foot">${volver?'<button class="btnl" id="wb">Volver a la ficha</button>':''}<span class="sp"></span><a class="btnp" id="wgo" target="_blank" rel="noopener" style="text-decoration:none">Abrir WhatsApp</a></div>`;
+    const upd=()=>{const num=telWa($('#wtel').value);$('#wnum').innerHTML=num?`Se abre el chat con <b style="color:#fff;font-family:var(--mono)">+${num}</b>. Al tocar el botón se registra el contacto en la ficha.`:'<span style="color:#f08a94">Falta un teléfono válido.</span>';const a=$('#wgo');a.href=num?'https://wa.me/'+num+'?text='+encodeURIComponent($('#wm').value):'#';a.style.opacity=num?1:.45};
+    upd();$('#wtel').oninput=upd;$('#wm').oninput=upd;
+    $('#wn').oninput=e=>{n=e.target.value;$('#wm').value=textoWa(tp,n,x);upd()};
+    $('#wt').querySelectorAll('button').forEach(b=>b.onclick=()=>{tp=b.dataset.t;pintar()});
+    $('#wx').onclick=()=>$('#mod').classList.remove('on');
+    if($('#wb'))$('#wb').onclick=()=>ficha(c);
+    $('#wgo').onclick=async e=>{const num=telWa($('#wtel').value);if(!num){e.preventDefault();return}
+      if(f){let ch=false;const t=$('#wtel').value.trim(),nn=$('#wn').value.trim();if(t&&t!==f.tel){f.tel=t;ch=true}if(nn&&nn!==trato(c)){f.trato=nn;ch=true}if(ch)f.mod=new Date().toISOString()}
+      await registrar(c,'WhatsApp',WA_T[tp]);toast('Contacto registrado');if(volver)ficha(c);else $('#mod').classList.remove('on');if(vista==='hoy')vHoy();if(vista==='cli')tabla()};
+  };
+  pintar();$('#mod').classList.add('on');$('#mod').scrollTop=0;
+}
+function bloqueContactos(c){
+  const L=[...contactos(c)].sort((a,b)=>a.f<b.f?1:-1),u=ultimo(c),d=diasDesde(u);
+  return`<h2>Contactos <span>· ${u?`último ${d===0?'hoy':'hace '+d+(d===1?' día':' días')} (${fd(u)})`:'sin registrar'}</span></h2>
+  <div class="controls"><select id="kc"><option>WhatsApp</option><option>Llamada</option><option>Mail</option><option>Reunión</option></select><input type="text" id="km" placeholder="Motivo (opcional)" style="flex:1;max-width:420px"><button class="btnl sm" id="kadd">Registrar contacto de hoy</button></div>
+  ${L.length?`<div class="notas">${L.slice(0,8).map(k=>`<div class="nota" style="border-left-color:var(--blue)"><span class="f">${fd(k.f)}</span><span class="t">${esc(k.canal)}${k.motivo?' · '+esc(k.motivo):''}</span></div>`).join('')}</div>`:''}`;
+}
+function sinContacto(){
+  return filas().filter(x=>x.fondos).map(x=>{const u=ultimo(x.c);return{x,u,d:diasDesde(u)}}).filter(r=>r.d==null||r.d>=hSin).sort((a,b)=>b.x.aum-a.x.aum);
+}
+function wireWa(root){root.querySelectorAll('.wa').forEach(b=>b.onclick=e=>{e.stopPropagation();waModal(b.dataset.c,b.dataset.t,b.dataset.x?JSON.parse(b.dataset.x):null)})}
 
 function cat(t){if(t==='$'||t==='u$s')return'Liquidez';if(FCI.has(t))return'FCI';return'Título'}
 
