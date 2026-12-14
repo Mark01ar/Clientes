@@ -542,7 +542,7 @@ function lotes(mv,iniFn){
       if(rem>1e-9)sinBase.push(b.t);
     }
   }
-  return{by,closed,inc,incF,am,fmon,sinBase,key,iniR};
+  return{by,closed,inc,incF,am,fmon,sinBase,key,iniR,ev:[...bol.values()]};
 }
 const COM=0.005;
 function propio(t,ref){const T=String(t).toUpperCase().split('-')[0].replace(/\.[A-Z]$/,''),e=MK.etf[T];return!!(e&&e.us===ref)}
@@ -562,6 +562,25 @@ function precioIni(t,q,desde){
   if(MK&&MK.pm)return null;
   const a=asset912(t);if(!a)return null;const sr=P912[a+'/'+t];if(!sr||!sr.length||sr[0][0]>d1)return null;
   const px=enFecha(sr,d1),fx=enFecha(MK.mep,d1);if(!px||!fx)return null;return q*px/(a==='bonds'?100:1)/fx;
+}
+function evolucion(x,lt,mv,ini,fin,refOf){
+  if(!MK||!MK.pm||!ini||ini>=fin)return null;
+  const D_=MK.pm.f.filter(d=>d>ini&&d<fin);const pts=[ini,...D_,fin];if(pts.length<3)return null;
+  const qNow={},tOf={},aNow={};for(const p of x.ps){const T=String(p.t).toUpperCase();const k=lt.key(T);qNow[k]=(qNow[k]||0)+(p.q||0);aNow[k]=(aNow[k]||0)+(p.a||0);tOf[k]=T}
+  const ev=[];for(const b of lt.ev){if(b.mv){ev.push({f:b.f,k:lt.key(b.mv),dq:-b.q,u:0});ev.push({f:b.f,k:lt.key(b.t),dq:b.q,u:0})}else ev.push({f:b.f,k:lt.key(b.t),dq:b.q,u:b.rs?0:-b.usd});tOf[lt.key(b.t)]=tOf[lt.key(b.t)]||b.t}
+  const incE=[];for(const m of mv){const t=String(m.tk||'').toUpperCase();if(t&&/cup[oó]n|dividendo|renta|amortiz/i.test(m.tp+' '+m.ds)&&!(m.q>0))incE.push({f:m.f,k:lt.key(t),u:usdMov(m)})}
+  const keys=new Set([...Object.keys(qNow),...ev.map(e=>e.k)]);
+  const qAt=(k,d)=>(qNow[k]||0)-ev.filter(e=>e.k===k&&e.f>d).reduce((a,e)=>a+e.dq,0);
+  const pxv=(k,q,d)=>{const t=tOf[k];if(!t||!(q>0))return q>0?null:0;const h=costoHist(t,q,d);if(h)return h;const pm=precioMes(t,d);if(pm!=null){const fx=enFecha(MK.mep,d);return fx?q*pm/fx:null}if(d===fin&&aNow[k]!=null)return aNow[k];return null};
+  let ic=100,ir=100,cov=0,tot=0;const S=[[ini,100,100]];
+  for(let i=1;i<pts.length;i++){const d0=pts[i-1],d1=pts[i];let W=0,Gc=0,Gr=0;
+    for(const k of keys){const t=tOf[k];if(!t)continue;const g=rgrp(t);if(!g||g==='fci')continue;
+      const q0=qAt(k,d0),q1=qAt(k,d1);if(!(q0>0))continue;const v0=pxv(k,q0,d0);tot+=1;if(v0==null||!(v0>0))continue;const v1=q1>0?pxv(k,q1,d1):0;if(v1==null)continue;cov+=1;
+      const F=ev.filter(e=>e.k===k&&e.f>d0&&e.f<=d1).reduce((a,e)=>a+e.u,0),I=incE.filter(e=>e.k===k&&e.f>d0&&e.f<=d1).reduce((a,e)=>a+e.u,0);
+      const den=v0+Math.max(0,F)/2,r=(v1-v0-F+I)/den;const rf=refOf(t,g);const rr=rf==='neutral'||propio(t,rf)?r:refRet(rf,d0,d1,r);
+      W+=den;Gc+=den*r;Gr+=den*rr}
+    if(W>0){if(Math.abs(Gc/W)>0.4||Math.abs(Gr/W)>0.4)return null;ic*=1+Gc/W;ir*=1+Gr/W}S.push([d1,ic,ir])}
+  return tot&&cov/tot>=0.8?S:null;
 }
 function calcInforme(c,opt){
   const L=LL(),x=filas().find(y=>y.c===c);if(!L||!x)return null;
@@ -617,13 +636,22 @@ function calcInforme(c,opt){
   const ctx=[];
   if(first){const a=refRet('QQQ',first,fin,null),b=refRet('SPY',first,fin,null),o=refRet('on',first,fin,null),m=enFecha(MK.mep,fin)/enFecha(MK.mep,first)-1,i=enFecha(MK.cer,fin)/enFecha(MK.cer,first)-1;
     if(a!=null)ctx.push(['Nasdaq 100',a,'Tecnológicas de EE.UU.']);if(b!=null)ctx.push(['S&amp;P 500',b,'Las 500 mayores empresas de EE.UU.']);if(o!=null)ctx.push(['ONs argentinas',o,'Índice de ONs, con cupones']);if(isFinite(m))ctx.push(['Dólar MEP',m,'Frente al peso']);if(isFinite(i))ctx.push(['Inflación',i,'Variación del CER'])}
-  return{x,fin,PES,first:desde||first,desde,sinP,VINI:(lt.iniR||[]).reduce((a,z)=>a+z.usd,0),G:out,VIH,fixN,NC:lt.closed.filter(c=>rgrp(c.t)).length,VI,VA,COB,R,RM,DIF:R!=null&&RM!=null?R-RM:null,cash,rentas,pend,ctx,sinMov:!mv.length,sinBase:[...new Set(lt.sinBase)]};
+  const EVO=evolucion(x,lt,mv,desde||first,fin,(t,g)=>RG[g][3]);
+  return{x,fin,PES,EVO,first:desde||first,desde,sinP,VINI:(lt.iniR||[]).reduce((a,z)=>a+z.usd,0),G:out,VIH,fixN,NC:lt.closed.filter(c=>rgrp(c.t)).length,VI,VA,COB,R,RM,DIF:R!=null&&RM!=null?R-RM:null,cash,rentas,pend,ctx,sinMov:!mv.length,sinBase:[...new Set(lt.sinBase)]};
 }
 const fmtN=(v,d=0)=>Math.abs(v).toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const rp=(v,d=1)=>v==null||!isFinite(v)?'—':(v>0.0005?'+':v<-0.0005?'−':'')+fmtN(v*100,d)+'%';
 const rus=(v,s)=>(s?(v>0?'+':v<0?'−':''):(v<0?'−':''))+'US$ '+fmtN(v);
 const rcol=v=>v>0.0005?'#1e7a4f':v<-0.0005?'#b3261e':'#5f6670';
 function fLarga(f){const d=new Date(f+'T12:00:00Z');return d.getUTCDate()+' de '+MESES[d.getUTCMonth()]+' de '+d.getUTCFullYear()}
+function evoSvg(S,PS){
+  if(!S||PS)return'';const W=600,H=120,pl=34,pr=8,pt=8,pb=18;const ys=S.flatMap(z=>[z[1],z[2]]);let mn=Math.min(100,...ys),mx=Math.max(100,...ys);const pad=(mx-mn)*0.12||1;mn-=pad;mx+=pad;
+  const X=i=>pl+(W-pl-pr)*i/(S.length-1),Y=v=>pt+(H-pt-pb)*(1-(v-mn)/(mx-mn));
+  const line=j=>S.map((z,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(z[j]).toFixed(1)).join(' ');
+  const tk=[];const st=(mx-mn)/3;for(let i=0;i<=3;i++){const v=mn+st*i;tk.push(`<line x1="${pl}" x2="${W-pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#e6e9ee" stroke-width="1"/><text x="${pl-4}" y="${(Y(v)+3).toFixed(1)}" font-size="9" fill="#8a919b" text-anchor="end">${(v-100>=0?'+':'')+(v-100).toFixed(0)}%</text>`)}
+  const lab=S.map((z,i)=>i===0||i===S.length-1||S.length<=8||i%2===0?`<text x="${X(i).toFixed(1)}" y="${H-4}" font-size="9" fill="#8a919b" text-anchor="middle">${MESES[+z[0].slice(5,7)-1].slice(0,3)}${i===0||i===S.length-1?' '+z[0].slice(2,4):''}</text>`:'').join('');
+  return`<div class="evow"><div class="sub2" style="margin-top:2mm">Evolución mes a mes · aproximada</div><div class="evo"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${tk.join('')}<line x1="${pl}" x2="${W-pr}" y1="${Y(100).toFixed(1)}" y2="${Y(100).toFixed(1)}" stroke="#b7c0cc" stroke-width="1" stroke-dasharray="3 3"/><path d="${line(2)}" fill="none" stroke="#b7c0cc" stroke-width="2"/><path d="${line(1)}" fill="none" stroke="#1b2a4a" stroke-width="2.4"/>${lab}</svg><div class="evl"><span><i style="background:#1b2a4a"></i>Su cartera</span><span><i style="background:#b7c0cc"></i>Referencia de igual riesgo</span></div></div></div>`;
+}
 function htmlInforme(I0,o){
   const PS=I0.PES,I=PS?{...I0,R:PS.r,RM:PS.mx,DIF:PS.r-PS.mx}:I0;const rar=v=>(v<0?'−':v>0?'+':'')+'$ '+fmtN(v);
   const NAVY='#1b2a4a',GOLD='#2c4a7c',MUT='#5f6670',LINE='#d9dde3',GRN='#1e7a4f';
@@ -635,7 +663,7 @@ function htmlInforme(I0,o){
   const refbar=`<div class="abar thin">${comp.map(g=>`<div style="width:${(g.vi/VIc*100).toFixed(2)}%;background:${g.col}"></div>`).join('')}</div><div class="rgl" style="grid-template-columns:repeat(${Math.min(comp.length,comp.length>4?7:4)},1fr)">${comp.map(g=>`<div><i style="background:${g.col}"></i><span><b>${fmtN(g.vi/VIc*100)}%</b> en ${RTX[g.k]||g.ix}</span><small>porque la cartera tiene ${fmtN(g.vi/VIc*100)}% en ${g.n.charAt(0).toLowerCase()+g.n.slice(1)}</small></div>`).join('')}</div>`;
   const mxv=Math.max(0.01,...comp.map(g=>Math.max(Math.abs(g.r),Math.abs(g.mx))))*1.12;
   const hb=(v,c)=>{const ww=Math.abs(v)/mxv*50;return`<div class="hb"><div class="z"></div><i style="${v>=0?'left:50%':'right:50%'};width:${ww.toFixed(1)}%;background:${c}"></i></div>`};
-  const rows=comp.map(g=>{const d=(g.r-g.mx)*100;return`<tr><td><b>${g.n}</b><small>${esc(g.sub)}${g.k==='ars'?' · medido en pesos':''}</small></td><td class="bars"><div class="bl"><span>Cartera</span>${hb(g.r,NAVY)}<em style="color:${rcol(g.r)}">${rp(g.r)}</em></div><div class="bl"><span>${g.ix}</span>${hb(g.mx,'#b7c0cc')}<em style="color:${MUT}">${rp(g.mx)}</em></div></td><td class="vd">${d>0.05?`<span class="ok">Le ganó por ${fmtN(d,1)} pts</span>`:d<-0.05?`<span class="ko">Quedó ${fmtN(-d,1)} pts abajo</span>`:'<span>En línea</span>'}</td></tr>`}).join('');
+  const rows=comp.map(g=>{const d=(g.r-g.mx)*100,pl=g.va-g.vi+g.cob;return`<tr><td><b>${g.n}</b><small>${esc(g.sub)}${g.k==='ars'?' · medido en pesos':''}</small><span class="plu" style="color:${rcol(pl)}">${rus(pl,true)}</span></td><td class="bars"><div class="bl"><span>Cartera</span>${hb(g.r,NAVY)}<em style="color:${rcol(g.r)}">${rp(g.r)}</em></div><div class="bl"><span>${g.ix}</span>${hb(g.mx,'#b7c0cc')}<em style="color:${MUT}">${rp(g.mx)}</em></div></td><td class="vd">${d>0.05?`<span class="ok">Le ganó por ${fmtN(d,1)} pts</span>`:d<-0.05?`<span class="ko">Quedó ${fmtN(-d,1)} pts abajo</span>`:'<span>En línea</span>'}</td></tr>`}).join('');
   const mL=new Date(I.fin+'T12:00:00Z').getUTCMonth(),TOTI=I.rentas.reduce((s,v)=>s+v,0),mc=Math.max(...I.rentas,1);
   const cbars=I.rentas.map((v,i)=>`<div class="cc"><b>${v>=1?fmtN(v):''}</b><i style="height:${(v/mc*100).toFixed(0)}%"></i><span>${MESES[(mL+i)%12].slice(0,3)}</span></div>`).join('');
   const ctxh=I.ctx.length?`<div class="ctx" style="grid-template-columns:repeat(${I.ctx.length},1fr)">${I.ctx.map(([a,v,s])=>`<div><span>${a}</span><b style="color:${a==='Dólar MEP'||a==='Inflación'?NAVY:rcol(v)}">${rp(v)}</b><small>${s}</small></div>`).join('')}</div>`:'';
@@ -664,7 +692,7 @@ ${ctxh}<div class="srcl">Variaciones desde ${fdesde} hasta el ${fLarga(I.fin)}, 
 ${refbar}</div>
 ${q('04',PS?'¿Mis inversiones le ganaron a la inflación?':'¿Mis inversiones le ganaron al mercado?')}
 <div class="answer"><div class="ans">${gana?`<span>Sí.</span> ${PS?'Las inversiones rindieron':'La cartera superó a su referencia de igual riesgo por'} <b>${fmtN(I.DIF*100,1)} puntos</b>${PS?' más que la inflación.':'.'}`:`<span class="no">No en este período.</span> ${PS?'Las inversiones quedaron':'La cartera quedó'} <b class="no">${fmtN(-I.DIF*100,1)} puntos</b> por debajo ${PS?'de la inflación.':'de su referencia de igual riesgo.'}`}</div><div class="duo"><div><span>Su cartera</span><b style="color:${rcol(I.R)}">${rp(I.R)}</b></div><div class="vs">vs.</div><div><span>${PS?'Inflación':'Referencia de igual riesgo'}</span><b style="color:${rcol(I.RM)}">${rp(I.RM)}</b></div></div></div>
-<table class="gt"><tr><th>Grupo</th><th>Resultado frente a su índice</th><th></th></tr>${rows}</table>
+${evoSvg(I0.EVO,PS)}<table class="gt"><tr><th>Grupo</th><th>Resultado frente a su índice</th><th></th></tr>${rows}</table>
 ${G.some(g=>g.neutral)?`<p class="body sm">${G.filter(g=>g.neutral).map(g=>g.n).join(', ')} no tienen un índice comparable y cuentan en la referencia con su propio resultado.</p>`:''}
 <div class="syn"><div class="sub2" style="margin-top:0">En síntesis</div><ul>${syn.map(s=>`<li>${s}</li>`).join('')}</ul></div>
 <div class="srcl">Fuentes: listado de la cuenta al ${fd(I.fin)} y movimientos. Referencias: S&amp;P 500 y Nasdaq 100 valuados en dólares MEP con el canje; índice de ONs y de bonos soberanos del analizador propio (retorno total en dólar MEP) al ${fd(MK.fRF)}; renta fija en pesos contra la inflación medida por el CER. La referencia paga las mismas comisiones (0,5% por operación); un ETF que replica su índice se compara contra sí mismo. Comparación aproximada.</div>`;
@@ -706,12 +734,13 @@ h1{font-weight:700;font-size:21pt;color:${NAVY};margin:0 0 2mm;letter-spacing:-.
 .f2 .body{font-size:8.7pt;line-height:1.45}.f2 .ctx b{font-size:14pt}.f2 .ctx div{padding:2mm 2mm 2mm 0}.f2 .kcol b{font-size:11.5pt}.f2 .big b{font-size:28pt}.f2 .cbars{height:12mm}.f2 .sub2{margin:3mm 0 1.6mm}.f2 h1{font-size:18pt}.f2 .answer{padding:3mm 5mm}.f2 .ans{font-size:12pt}.f2 .syn li{font-size:8.3pt;margin:.6mm 0}
 .f3 .body{font-size:8.3pt;line-height:1.4}.f3 .incr b{font-size:18pt}.f3 .q h2{font-size:12pt}.f3 .rgl small{display:none}.f3 .gt td small{font-size:6.6pt}.f3 .srcl{font-size:6.2pt}
 .tools{position:fixed;top:10px;right:14px;display:flex;gap:8px;z-index:9}.tools button{font:600 12px 'InterR',sans-serif;padding:9px 14px;border:0;background:#1b2a4a;color:#fff;cursor:pointer;border-radius:3px}
+.plu{display:block;font-size:8pt;font-weight:700;margin-top:.6mm}.evo{margin:1mm 0 3mm}.evo svg{display:block;width:100%;height:34mm}.evl{display:flex;gap:6mm;font-size:7.4pt;color:#5f6670;margin-top:1mm}.evl i{display:inline-block;width:5mm;height:.8mm;vertical-align:middle;margin-right:1.6mm}.dense .evo svg{height:28mm}.f2 .evo svg{height:26mm}.f4 .evow{display:none}
 .dense .gt td{padding:1.5mm 0}.dense .q{margin:4mm 0 2mm}.dense .answer{padding:3mm 5mm;margin-bottom:3mm}.dense .ans{font-size:12.5pt}.dense .duo b{font-size:16pt}.dense .syn{margin-top:3.5mm;padding:3.5mm 5mm}.dense .syn li{font-size:8.4pt;margin:.8mm 0}.dense .body{font-size:9pt;line-height:1.55}.dense .rgl{gap:2mm}.dense .rgl small{display:none}.dense .rgl div{font-size:7.6pt}
 @media screen{html,body{background:#d9dde3}body{padding:8mm 0}.pg{margin:0 auto 8mm;box-shadow:0 1mm 6mm rgba(0,0,0,.18)}}
 @media print{.tools{display:none}}`;
   const dense=comp.length>=5||G.length>=8;
   const body=pages.map((p,i)=>`<div class="pg${dense?' dense':''}"><div class="band"><div><b>REVISIÓN DE CARTERA</b><small>${fl}</small></div><div class="r">Informe al cliente</div></div>${p}<div class="foot"><span>Revisión de cartera · ${fd(I.fin)}. Información general, no constituye una recomendación personalizada. Los rendimientos pasados no garantizan resultados futuros.</span><b>${i+1} / ${pages.length}</b></div></div>`).join('');
-  return`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Revisión de cartera · ${esc(o.nombre)}</title><style>${FONTS_R}${css}</style></head><body><div class="tools"><button onclick="window.print()">Guardar PDF</button></div>${body}<script>(function(){var mm=96/25.4;function over(pg){var f=pg.querySelector('.foot'),lim=f.getBoundingClientRect().top-2*mm,mx=0;[].forEach.call(pg.children,function(e){if(e!==f&&!e.classList.contains('band')){var b=e.getBoundingClientRect().bottom;if(b>mx)mx=b}});return mx>lim}function go(){[].forEach.call(document.querySelectorAll('.pg'),function(pg){var k=['f1','f2','f3'];for(var i=0;i<k.length&&over(pg);i++)pg.classList.add(k[i])})}if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go);else window.onload=go})();<\/script></body></html>`;
+  return`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Revisión de cartera · ${esc(o.nombre)}</title><style>${FONTS_R}${css}</style></head><body><div class="tools"><button onclick="window.print()">Guardar PDF</button></div>${body}<script>(function(){var mm=96/25.4;function over(pg){var f=pg.querySelector('.foot'),lim=f.getBoundingClientRect().top-2*mm,mx=0;[].forEach.call(pg.children,function(e){if(e!==f&&!e.classList.contains('band')){var b=e.getBoundingClientRect().bottom;if(b>mx)mx=b}});return mx>lim}function go(){[].forEach.call(document.querySelectorAll('.pg'),function(pg){var k=['f1','f2','f3','f4'];for(var i=0;i<k.length&&over(pg);i++)pg.classList.add(k[i])})}if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go);else window.onload=go})();<\/script></body></html>`;
 }
 async function editorInforme(c,desde){
   const L=LL(),x=filas().find(y=>y.c===c);
