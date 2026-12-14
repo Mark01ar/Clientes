@@ -227,7 +227,8 @@ async function abrir(){
   catch(e){$('#pgo').disabled=false;$('#pgo').textContent='Desbloquear';$('#perr').textContent='Contraseña incorrecta.';$('#p1').select()}
 }
 function recordar(pw){try{if(window.PasswordCredential&&navigator.credentials)navigator.credentials.store(new PasswordCredential({id:'MR Clientes',password:pw,name:'MR Clientes'})).catch(()=>{})}catch(_){}}
-function entrar(){$('#lock').classList.add('hid');$('#app').classList.remove('hid');ver++;mostrar(vista);status();idle();cargarMk(false).then(()=>{if(vista==='pan')vPan();if(vista==='hoy')vHoy()})}
+function sanear(){let n=0;for(const k in D.clientes){const f=D.clientes[k];if(f.email&&/mailto:/i.test(f.email)){f.email=limpiaMail(f.email);n++}}for(const p of D.pend)if(p.email&&/mailto:/i.test(p.email))p.email=limpiaMail(p.email);return n}
+function entrar(){if(sanear())guardar(false);$('#lock').classList.add('hid');$('#app').classList.remove('hid');ver++;mostrar(vista);status();idle();cargarMk(false).then(()=>{if(vista==='pan')vPan();if(vista==='hoy')vHoy()})}
 function bloquear(){K=null;D=null;SALT=null;PI=[];cache=null;calcC=null;lockScreen('abrir')}
 function idle(){clearTimeout(idleT);if(K)idleT=setTimeout(bloquear,IDLE)}
 ['mousemove','keydown','click','touchstart'].forEach(e=>document.addEventListener(e,idle,{passive:true}));
@@ -319,7 +320,7 @@ function ficha(c,pi){
   if($('#fmvb'))$('#fmvb').onclick=()=>{const i=$('#fmv');i.onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)movsFicha(c,f)};i.click()};
   if($('#finf'))$('#finf').onclick=()=>editorInforme(c);
   $('#fok').onclick=async()=>{
-    $('#mbody').querySelectorAll('[data-k]').forEach(i=>f[i.dataset.k]=i.value.trim());
+    $('#mbody').querySelectorAll('[data-k]').forEach(i=>f[i.dataset.k]=i.value.trim());f.email=limpiaMail(f.email);
     const pend=$('#nt').value.trim();if(pend)f.notas.unshift({f:hoy(),t:pend});
     const nc=comN(f.c);
     if(!nc)return toast('Falta el número de comitente');
@@ -336,7 +337,8 @@ function ficha(c,pi){
   $('#mod').classList.add('on');$('#mod').scrollTop=0;
 }
 const RFU='https://mark01ar.github.io/RF/data/',RVU='https://mark01ar.github.io/RV/data/';
-const GR={on:['Renta fija USD (ONs)','#4f9cf9'],sob:['Soberanos USD','#8b9cff'],ars:['Renta fija en pesos','#2dd4bf'],acc:['Acciones EE.UU.','#e0b44c'],tec:['Tecnología','#f97316'],arg:['Acciones argentinas','#f472b6'],etf:['ETFs','#a78bfa'],fci:['FCI','#94a3b8'],liq:['Liquidez','#5b6787'],otr:['Otros','#3f4a6b']};
+const GR={on:['Renta fija USD (ONs)','#4f9cf9'],sob:['Soberanos USD','#8b9cff'],ars:['Renta fija en pesos','#2dd4bf'],acc:['Acciones EE.UU.','#e0b44c'],tec:['Tecnología','#f97316'],arg:['Acciones argentinas','#f472b6'],etf:['ETFs','#a78bfa'],fci:['FCI','#94a3b8'],liq:['Liquidez y money market','#5b6787'],otr:['Otros','#3f4a6b']};
+const MM=new Set(['BCMMA','BCMMUSDA']);
 const GORD=['on','sob','ars','acc','tec','etf','arg','fci','liq','otr'];
 const ARG=new Set(['YPFD','PAMP','GGAL','BMA','BBAR','SUPV','CEPU','LOMA','TGSU2','TGNO4','TXAR','ALUA','CRES','EDN','COME','METR','VALO','BYMA','TRAN','MIRG','HARG','IRSA','CVH','TECO2','ECOG','BHIP','BPAT','CGPA2','CTIO','DGCU2','FERR','GBAN','INVJ','LEDE','LONG','MOLA','MOLI','MORI','OEST','RICH','SAMI','SEMI','AGRO','AUSO','BOLT','DOME','GAMI','GCLA','PATA','POLL','ROSE','CAPX','CADO','CARC','HAVA','INTR','DYCA','CELU','BRIO','BOLT']);
 const BENCH={spx:'SPY',ndx:'QQQ',em:'EEM',oro:'GLD',dow:'DIA',russell2000:'IWM'};
@@ -377,7 +379,7 @@ const ARS=/^(S\d{2}[A-Z]\d|T\d{2}[A-Z]\d|X\d{2}[A-Z]\d|D\d{2}[A-Z]\d|TX[A-Z]{2}\
 const SOB=/^((AL|GD|AE|AO|AN)\d{2}[DC]?|BP[OJYD]\w*)$/;
 function clasif(t){
   t=String(t||'').toUpperCase().split('-')[0].replace(/\.[A-Z]$/,'');
-  if(t==='$'||/^U\$S/.test(t))return{g:'liq',r:'neutral'};
+  if(t==='$'||/^U\$S/.test(t)||MM.has(t))return{g:'liq',r:'neutral'};
   if(ARG.has(t))return{g:'arg',r:'neutral'};
   if([...FCI].some(f=>f.toUpperCase()===t))return{g:'fci',r:'neutral'};
   if(t==='BLATAM')return{g:'on',r:'on'};
@@ -430,14 +432,14 @@ function vPan(){
   const mkLine=`<div class="controls" style="justify-content:space-between"><span class="sub" style="font-family:var(--mono);font-size:11.5px">${mkBusy?'Leyendo datos de RF y RV…':MK?`Mercado · ONs al ${fd(MK.fRF)} · ETFs y canje al ${fd(MK.fRV)} · CER al ${fd(MK.fCER)}`:'Sin datos de mercado'}${mkErr?` · <span style="color:#f08a94">${esc(mkErr)}</span>`:''}</span><button class="btnl sm" id="bMk" ${mkBusy?'disabled':''}>Actualizar datos de mercado</button></div>`;
   if(!C){el.innerHTML=mkLine+'<div class="empty">Cargá el Listado de Cuentas en la pestaña Cargar datos para ver el panel.</div>';$('#bMk').onclick=()=>cargarMk(true);return}
   const{F,tot,L}=C,gan=F.filter(x=>x.ev.dif!=null&&x.ev.cmp>=0.2&&x.ev.a>=1000),win=gan.filter(x=>x.ev.dif>0.0005).length;
-  const liq=(tot.G.liq||0)+(tot.G.fci||0);
+  const liq=tot.G.liq||0;
   const dif=tot.ai>0?(tot.g-tot.rf)/tot.ai:null;
   el.innerHTML=`${mkLine}<div class="kpis">
   <div class="kpi s"><b>${usd(tot.a)}</b><span>AUM de ${nf(F.length)} cuentas con fondos al ${fd(L.f)}</span></div>
   <div class="kpi ${cls(tot.g)==='dn'?'':'e'}"><b class="${cls(tot.g/tot.ai)}">${pct(tot.ai>0?tot.g/tot.ai:null)}</b><span>Resultado total de las carteras</span></div>
   <div class="kpi ${dif>0?'e':''}"><b class="${cls(dif)}">${pts(dif)}</b><span>Contra igual riesgo (referencia ${pct(tot.ai>0?tot.rf/tot.ai:null)})</span></div>
   <div class="kpi e"><b>${gan.length?nf(win)+' de '+nf(gan.length):'—'}</b><span>Carteras de más de US$ 1.000 que le ganan a su referencia</span></div>
-  <div class="kpi w"><b>${usd(liq)}</b><span>En liquidez y FCI (${nf(liq/tot.a*100,1)}% del total)</span></div></div>
+  <div class="kpi w"><b>${usd(liq)}</b><span>En liquidez y money market (${nf(liq/tot.a*100,1)}% del total)</span></div></div>
   <h2>Composición de todas las carteras</h2>${barra(tot.G,tot.a,14)}
   <div style="display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 4px;font-size:12px;color:var(--mute)">${GORD.filter(k=>tot.G[k]>0).map(k=>`<span><i style="display:inline-block;width:9px;height:9px;background:${GR[k][1]};margin-right:5px"></i>${GR[k][0]} <b style="color:#fff;font-family:var(--mono)">${nf(tot.G[k]/tot.a*100,1)}%</b> <span style="font-family:var(--mono)">${usd(tot.G[k])}</span></span>`).join('')}</div>
   <h2>Cartera por cliente <span>· resultado desde la compra de cada posición contra una referencia de igual riesgo</span></h2>
@@ -452,10 +454,10 @@ function vPan(){
 }
 function pTabla(){
   const C=calcPanel();if(!C)return;const q=norm(pBus);
-  let F=C.F.filter(x=>{const e=x.ev,lq=((e.G.liq||{}).a||0)+((e.G.fci||{}).a||0);return pFil==='todos'||(pFil==='gana'&&e.cmp>=0.2&&e.dif>0.0005)||(pFil==='pierde'&&e.cmp>=0.2&&e.dif<=0.0005)||(pFil==='liq'&&lq/e.a>=0.3)});
+  let F=C.F.filter(x=>{const e=x.ev,lq=(e.G.liq||{}).a||0;return pFil==='todos'||(pFil==='gana'&&e.cmp>=0.2&&e.dif>0.0005)||(pFil==='pierde'&&e.cmp>=0.2&&e.dif<=0.0005)||(pFil==='liq'&&lq/e.a>=0.3)});
   if(pMin)F=F.filter(x=>x.ev.a>=pMin);
   if(q)F=F.filter(x=>norm(x.c+' '+x.nom).includes(q));
-  const lqp=x=>(((x.ev.G.liq||{}).a||0)+((x.ev.G.fci||{}).a||0))/x.ev.a;
+  const lqp=x=>((x.ev.G.liq||{}).a||0)/x.ev.a;
   const key={c:x=>+x.c,nom:x=>norm(x.nom),aum:x=>x.ev.a,ret:x=>x.ev.ret??-9,ref:x=>x.ev.ref??-9,dif:x=>x.ev.cmp>=0.2?x.ev.dif:-9,liq:lqp,cmp:x=>x.ev.cmp}[pSort];
   F=[...F].sort((a,b)=>{const A=key(a),B=key(b);return(A>B?1:A<B?-1:0)*pDir});
   const H=[['c','Comitente'],['nom','Nombre'],['aum','AUM US$','n'],['comp','Composición'],['ret','Cartera','n'],['ref','Referencia','n'],['dif','Diferencia','n'],['cmp','Comparado','n'],['liq','Liquidez','n']];
@@ -698,8 +700,8 @@ async function movsFicha(c,file){
   catch(e){toast('No se pudo leer el archivo: '+e.message)}
 }
 
-const MM=new Set(['BCMMA','BCMMUSDA','BAHUSDA','BCAHA']);
-let hDias=30,hMin=1000,hPct=0.2;
+
+let hDias=30,hMin=0,hPct=0;
 function addDias(f,n){const d=new Date(f+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
 function cobros(desde,hasta){
   const L=LL();if(!L||!MK||!MK.fa)return[];
@@ -710,7 +712,7 @@ function cobros(desde,hasta){
 }
 function liquidez(){
   const L=LL();if(!L)return[];const F=filas().filter(x=>x.fondos);const hc=cobros(hoy(),addDias(hoy(),30));const cm={};for(const r of hc)cm[r.c]=(cm[r.c]||0)+r.cu+r.am;
-  return F.map(x=>{let ars=0,us=0,d=null;for(const p of x.ps){const t=String(p.t).toUpperCase();const pes=t==='$'||t==='BCMMA'||t==='BCAHA';if(clasif(t).g==='liq'||MM.has(t)){if(pes)ars+=p.a;else us+=p.a;if(p.d!=null&&p.a>=1)d=Math.max(d??0,p.d)}}return{x,ars,us,liq:ars+us,pct:(ars+us)/x.aum,d,cob:cm[x.c]||0}});
+  return F.map(x=>{let ars=0,us=0,d=null;for(const p of x.ps){const t=String(p.t).toUpperCase();const pes=t==='$'||t==='BCMMA';if(clasif(t).g==='liq'){if(pes)ars+=p.a;else us+=p.a;if(p.d!=null&&p.a>=1)d=Math.max(d??0,p.d)}}return{x,ars,us,liq:ars+us,pct:(ars+us)/x.aum,d,cob:cm[x.c]||0}});
 }
 function vHoy(){
   const el=$('#vhoy'),L=LL(),t0=hoy();
@@ -718,7 +720,7 @@ function vHoy(){
   if(!MK||!MK.fa){el.innerHTML=`<div class="empty">${mkBusy?'Leyendo datos de RF y RV…':'Faltan los datos de mercado.'} <button class="btnl sm" id="bMk2">Actualizar datos de mercado</button></div>`;$('#bMk2').onclick=()=>cargarMk(true).then(vHoy);return}
   const C=cobros(t0,addDias(t0,hDias)),c7=cobros(t0,addDias(t0,7));
   const sum=a=>a.reduce((s,r)=>s+r.cu+r.am,0),nc=a=>new Set(a.map(r=>r.c)).size;
-  const LQ=liquidez().filter(r=>r.liq>=hMin&&r.pct>=hPct).sort((a,b)=>b.liq-a.liq);
+  const LQ=liquidez().filter(r=>r.liq>=Math.max(1,hMin)&&r.pct>=hPct).sort((a,b)=>b.liq-a.liq);
   const dias=[...new Set(C.map(r=>r.f))];
   el.innerHTML=`<div class="kpis">
   <div class="kpi e"><b>${usd(sum(c7))}</b><span>Cobros de ${nf(nc(c7))} clientes en los próximos 7 días</span></div>
@@ -727,10 +729,10 @@ function vHoy(){
   <h2>Agenda de cobros <span>· cupones y amortizaciones según los flujos de RF y los nominales del listado al ${fd(L.f)}</span></h2>
   <div class="controls"><div class="seg" id="hd">${[[7,'7 días'],[15,'15 días'],[30,'30 días'],[60,'60 días']].map(([k,t])=>`<button data-d="${k}" class="${hDias===k?'on':''}">${t}</button>`).join('')}</div></div>
   ${C.length?`<div class="tw" style="max-height:52vh"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Instrumento</th><th class="n">Cupón US$</th><th class="n">Amortización US$</th><th class="n">Total US$</th><th>Paga en</th></tr></thead><tbody>${dias.map(f=>{const R=C.filter(r=>r.f===f);return`<tr class="nohov" style="cursor:default"><td colspan="5" style="background:var(--panel2);color:var(--acc);font-weight:700">${fd(f)} · ${R.length} ${R.length===1?'pago':'pagos'}</td><td class="n" style="background:var(--panel2)"><b>${nf(sum(R))}</b></td><td style="background:var(--panel2)"></td></tr>`+R.map(r=>`<tr data-c="${r.c}"><td class="m">${fd(r.f)}</td><td class="l"><b>${esc(r.n)}</b> <span class="m">${r.c}</span></td><td><b>${esc(r.t)}</b> <span class="m">${esc(MK.nm[r.t]||'')}</span></td><td class="n">${nf(r.cu,2)}</td><td class="n">${r.am?nf(r.am,2):'—'}</td><td class="n"><b>${nf(r.cu+r.am,2)}</b></td><td class="m">${esc(r.mo)}</td></tr>`).join('')}).join('')}</tbody></table></div>`:'<div class="empty">No hay cobros en este período.</div>'}
-  <h2>Plata parada <span>· pesos, dólares y fondos money market sin invertir</span></h2>
-  <div class="controls"><span class="lbl">Mínimo</span><div class="seg" id="hm">${[[500,'US$ 500'],[1000,'US$ 1.000'],[5000,'US$ 5.000']].map(([k,t])=>`<button data-m="${k}" class="${hMin===k?'on':''}">${t}</button>`).join('')}</div><span class="lbl">Parte de la cartera</span><div class="seg" id="hp">${[[0,'Cualquiera'],[0.2,'20% o más'],[0.5,'50% o más']].map(([k,t])=>`<button data-p="${k}" class="${hPct===k?'on':''}">${t}</button>`).join('')}</div></div>
+  <h2>Plata parada <span>· pesos y dólares líquidos y fondos money market</span></h2>
+  <div class="controls"><span class="lbl">Mínimo</span><div class="seg" id="hm">${[[0,'Todos'],[500,'US$ 500'],[1000,'US$ 1.000'],[5000,'US$ 5.000']].map(([k,t])=>`<button data-m="${k}" class="${hMin===k?'on':''}">${t}</button>`).join('')}</div><span class="lbl">Parte de la cartera</span><div class="seg" id="hp">${[[0,'Cualquiera'],[0.2,'20% o más'],[0.5,'50% o más']].map(([k,t])=>`<button data-p="${k}" class="${hPct===k?'on':''}">${t}</button>`).join('')}</div></div>
   ${LQ.length?`<div class="tw" style="max-height:52vh"><table><thead><tr><th>Comitente</th><th>Cliente</th><th>Perfil</th><th class="n">AUM US$</th><th class="n">En pesos US$</th><th class="n">En dólares US$</th><th class="n">Liquidez</th><th class="n">% cartera</th><th class="n">Cobra en 30 días</th></tr></thead><tbody>${LQ.map(r=>`<tr data-c="${r.x.c}"><td>${r.x.c}</td><td class="l"><b>${esc(r.x.nom)}</b>${r.x.sinf?' <span class="pl w">sin ficha</span>':''}</td><td>${r.x.f&&r.x.f.perfil?`<span class="pl b">${esc(r.x.f.perfil)}</span>`:'<span class="m">—</span>'}</td><td class="n">${nf(r.x.aum)}</td><td class="n">${r.ars>=1?nf(r.ars):'—'}</td><td class="n">${r.us>=1?nf(r.us):'—'}</td><td class="n"><b>${nf(r.liq)}</b></td><td class="n">${nf(r.pct*100,0)}%</td><td class="n ${r.cob?'up':''}">${r.cob?nf(r.cob):'—'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Ningún cliente cumple el filtro.</div>'}
-  <p class="lead" style="margin-top:10px">Liquidez: pesos, dólares y los fondos money market (${[...MM].join(', ')}). Los demás FCI cuentan como invertidos. Los cobros usan los nominales del último listado: si el cliente vendió después, no se actualiza hasta el próximo listado.</p>`;
+  <p class="lead" style="margin-top:10px">Liquidez: pesos y dólares líquidos y los fondos money market (${[...MM].join(', ')}). Los demás FCI cuentan como invertidos. Los cobros usan los nominales del último listado: si el cliente vendió después, no se actualiza hasta el próximo listado.</p>`;
   el.querySelectorAll('#hd button').forEach(b=>b.onclick=()=>{hDias=+b.dataset.d;vHoy()});
   el.querySelectorAll('#hm button').forEach(b=>b.onclick=()=>{hMin=+b.dataset.m;vHoy()});
   el.querySelectorAll('#hp button').forEach(b=>b.onclick=()=>{hPct=+b.dataset.p;vHoy()});
@@ -786,6 +788,7 @@ async function leerXlsx(buf){
 }
 const serial=n=>{const d=new Date(Math.round((n-25569)*864e5));return d.toISOString().slice(0,10)};
 function fecha(v){if(v==null||v==='')return'';if(typeof v==='number')return v>20000&&v<80000?serial(v):'';const s=String(v).trim();let m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s);if(m)return m[0];m=/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/.exec(s);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return y+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')}return s}
+const limpiaMail=e=>String(e||'').replace(/^\s*mailto:\s*/i,'').trim();
 const txt=v=>v==null?'':typeof v==='number'?String(Math.round(v*1e6)/1e6):String(v).trim();
 const num=v=>{if(v==null||v==='')return null;if(typeof v==='number')return v;const n=+String(v).replace(/\./g,'').replace(',','.');return isFinite(n)?n:null};
 
@@ -818,7 +821,7 @@ function parseClientes(d){
   const cli=[],pend=[];const g=(r,k)=>I[k]>=0?r[I[k]]:null;
   for(const r of d.rows){
     if(!r)continue;
-    const o={nom:txt(g(r,'nom')),dni:txt(g(r,'dni')),tel:txt(g(r,'tel')),email:txt(g(r,'email')),ocup:txt(g(r,'ocup')),alta:fecha(g(r,'alta')),estado:txt(g(r,'estado'))||'Activa',perfil:txt(g(r,'perfil')),notas:[]};
+    const o={nom:txt(g(r,'nom')),dni:txt(g(r,'dni')),tel:txt(g(r,'tel')),email:limpiaMail(txt(g(r,'email'))),ocup:txt(g(r,'ocup')),alta:fecha(g(r,'alta')),estado:txt(g(r,'estado'))||'Activa',perfil:txt(g(r,'perfil')),notas:[]};
     const nt=txt(g(r,'ok'));if(nt)o.notas.push({f:hoy(),t:nt});
     const c=comN(g(r,'c'));
     if(c){o.c=c;cli.push(o)}else if(o.nom||o.dni||o.email||o.tel)pend.push(o);
