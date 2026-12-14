@@ -504,6 +504,7 @@ function lotes(mv){
     const t=String(m.tk||'').toUpperCase();if(!t||/^(USD|US\$|U\$S|ARS|\$)$/.test(t))continue;
     if(/amortiz/i.test(m.tp+' '+m.ds)&&!(m.q>0)){am[t]=(am[t]||0)+usdMov(m);continue}
     if(/cup[oó]n|dividendo|renta/i.test(m.tp)&&!(m.q>0)){inc[t]=(inc[t]||0)+usdMov(m);if(m.im>0)incF[t]=m.f>(incF[t]||'')?m.f:incF[t];continue}
+    if(/split|canje/i.test(m.ds)&&m.q>0){const src=String(m.ds.split('/')[1]||'').trim().toUpperCase();if(src&&src!==t){bol.set('M'+m.f+'|'+src+'|'+t,{f:m.f,t,q:m.q,mv:src,usd:0,ars:0,allP:false});continue}}
     if(/dividendo|split|canje/i.test(m.tp+' '+m.ds)&&m.q>0){const id='S'+m.f+'|'+t;const b=bol.get(id)||{f:m.f,t,q:0,usd:0,ars:0,allP:false};b.q+=m.q;bol.set(id,b);continue}
     if(!/boleto/i.test(m.tp)||!m.q)continue;
     const id=((/boleto\s*\/\s*(\d+)/i.exec(m.ds)||[])[1]||m.f+m.ds)+'|'+t;
@@ -511,6 +512,7 @@ function lotes(mv){
   }
   for(const b of [...bol.values()].sort((a,c)=>a.f<c.f?-1:a.f>c.f?1:0)){
     const k=key(b.t),L=by[k]||(by[k]=[]);
+    if(b.mv){const ks=key(b.mv),Ls=(by[ks]||[]).filter(l=>l.q>1e-9),qs=Ls.reduce((a,l)=>a+l.q,0);if(qs>0&&ks!==k){for(const l of Ls)L.push({...l,q:l.q*b.q/qs,t:b.t});by[ks]=[]}continue}
     if(b.q>0)L.push({f:b.f,q:b.q,usd:Math.max(0,-b.usd),ars:b.allP?Math.max(0,-b.ars):null,t:b.t,s:b.usd===0});
     else{
       let rem=-b.q;const unit=b.usd/rem,unitA=b.allP?b.ars/rem:null;
