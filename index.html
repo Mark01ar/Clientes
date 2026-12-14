@@ -192,20 +192,20 @@ function lockScreen(modo,msg){
   const lk=$('#lk');
   if(modo==='crear'){
     lk.innerHTML=`<h1><span class="logo"></span>MR <em>Clientes</em></h1><p>Primera vez en esta computadora. Elegí una contraseña para cifrar tu base de clientes.</p>
-    <input type="password" id="p1" placeholder="Contraseña (mínimo 10 caracteres)" autocomplete="new-password">
-    <input type="password" id="p2" placeholder="Repetir contraseña" autocomplete="new-password">
+    <form id="lf" autocomplete="on"><input type="text" name="username" autocomplete="username" value="MR Clientes" readonly style="display:none"><input type="password" id="p1" name="password" placeholder="Contraseña (mínimo 10 caracteres)" autocomplete="new-password">
+    <input type="password" id="p2" placeholder="Repetir contraseña" autocomplete="new-password"></form>
     <div class="warn">Si olvidás la contraseña, los datos no se pueden recuperar. Guardala en un lugar seguro y hacé respaldos.</div>
     <div class="err" id="perr">${esc(msg||'')}</div>
     <button class="btnp" id="pgo" style="width:100%">Crear base cifrada</button>
     <div class="alt">¿Ya tenés un respaldo? <a id="prs">Restaurar desde un archivo de respaldo</a></div>`;
-    $('#pgo').onclick=crear;$('#p2').onkeydown=e=>{if(e.key==='Enter')crear()};$('#prs').onclick=()=>restaurarPick(true);$('#p1').focus();
+    $('#pgo').onclick=crear;$('#lf').onsubmit=e=>{e.preventDefault();crear()};$('#prs').onclick=()=>restaurarPick(true);$('#p1').focus();
   }else{
     lk.innerHTML=`<h1><span class="logo"></span>MR <em>Clientes</em></h1><p>Base cifrada. Ingresá tu contraseña para abrirla.</p>
-    <input type="password" id="p1" placeholder="Contraseña" autocomplete="current-password">
+    <form id="lf" autocomplete="on"><input type="text" name="username" autocomplete="username" value="MR Clientes" readonly style="display:none"><input type="password" id="p1" name="password" placeholder="Contraseña" autocomplete="current-password"></form>
     <div class="err" id="perr">${esc(msg||'')}</div>
     <button class="btnp" id="pgo" style="width:100%">Desbloquear</button>
     <div class="alt">¿Cambiaste de computadora o navegador? <a id="prs">Restaurar desde un archivo de respaldo</a></div>`;
-    $('#pgo').onclick=abrir;$('#p1').onkeydown=e=>{if(e.key==='Enter')abrir()};$('#prs').onclick=()=>restaurarPick(true);$('#p1').focus();
+    $('#pgo').onclick=abrir;$('#lf').onsubmit=e=>{e.preventDefault();abrir()};$('#prs').onclick=()=>restaurarPick(true);$('#p1').focus();
   }
 }
 async function crear(){
@@ -213,7 +213,7 @@ async function crear(){
   if(a.length<10)return $('#perr').textContent='La contraseña tiene que tener al menos 10 caracteres.';
   if(a!==b)return $('#perr').textContent='Las contraseñas no coinciden.';
   $('#pgo').disabled=true;$('#pgo').textContent='Creando…';await sleep(30);
-  SALT=crypto.getRandomValues(new Uint8Array(16));K=await derive(a,SALT,ITER);D=base();await guardar(false);
+  SALT=crypto.getRandomValues(new Uint8Array(16));K=await derive(a,SALT,ITER);D=base();await guardar(false);recordar(a);
   try{await navigator.storage?.persist?.()}catch(e){}
   entrar();
 }
@@ -221,9 +221,10 @@ async function abrir(){
   const pw=$('#p1').value;if(!pw)return;
   $('#pgo').disabled=true;$('#pgo').textContent='Abriendo…';await sleep(30);
   const v=await iget('vault');
-  try{const s=ub64(v.salt),k=await derive(pw,s,v.iter||ITER);D=await unseal(v,k);K=k;SALT=s;entrar()}
+  try{const s=ub64(v.salt),k=await derive(pw,s,v.iter||ITER);D=await unseal(v,k);K=k;SALT=s;recordar(pw);entrar()}
   catch(e){$('#pgo').disabled=false;$('#pgo').textContent='Desbloquear';$('#perr').textContent='Contraseña incorrecta.';$('#p1').select()}
 }
+function recordar(pw){try{if(window.PasswordCredential&&navigator.credentials)navigator.credentials.store(new PasswordCredential({id:'MR Clientes',password:pw,name:'MR Clientes'})).catch(()=>{})}catch(_){}}
 function entrar(){$('#lock').classList.add('hid');$('#app').classList.remove('hid');ver++;mostrar(vista);status();idle();cargarMk(false).then(()=>{if(vista==='pan')vPan()})}
 function bloquear(){K=null;D=null;SALT=null;PI=[];cache=null;calcC=null;lockScreen('abrir')}
 function idle(){clearTimeout(idleT);if(K)idleT=setTimeout(bloquear,IDLE)}
