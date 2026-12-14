@@ -353,11 +353,11 @@ async function bajarJ(u){const r=await fetch(u,{cache:'no-store'});if(!r.ok)thro
 async function cargarMk(force){
   if(mkBusy)return;
   if(!MK){try{MK=await iget('mkt')}catch(_){}}
-  if(MK&&MK.v===4&&!force&&Date.now()-MK.t<6*3600e3)return;
+  if(MK&&MK.v===5&&!force&&Date.now()-MK.t<6*3600e3)return;
   mkBusy=true;mkErr='';if(vista==='pan')vPan();
   try{
-    const[ix,on,fl,ma,em,et,se,hi]=await Promise.all([bajarJ(RFU+'indice.json'),bajarJ(RFU+'ons.json'),bajarJ(RFU+'flujos.json'),bajarJ(RFU+'macro.json'),bajarJ(RVU+'empresas.json'),bajarJ(RVU+'etfs.json'),bajarJ(RVU+'series.json'),bajarJ(RFU+'historial.json').catch(()=>null)]);
-    const m={v:4,hist:{},hk:{},fa:{},mo:{},t:Date.now(),onm:{},sob:[],fl:{},emp:{},etf:{},ser:{},nm:{}};
+    const[ix,on,fl,ma,em,et,se,hi,pmj]=await Promise.all([bajarJ(RFU+'indice.json'),bajarJ(RFU+'ons.json'),bajarJ(RFU+'flujos.json'),bajarJ(RFU+'macro.json'),bajarJ(RVU+'empresas.json'),bajarJ(RVU+'etfs.json'),bajarJ(RVU+'series.json'),bajarJ(RFU+'historial.json').catch(()=>null),bajarJ(RVU+'precios_mensuales.json').catch(()=>null)]);
+    const m={v:5,pm:null,hist:{},hk:{},fa:{},mo:{},t:Date.now(),onm:{},sob:[],fl:{},emp:{},etf:{},ser:{},nm:{}};
     m.idx=serie(ix.ons).map(r=>[r[0],+r[1]]);m.sidx=serie(ix.soberanos).map(r=>[r[0],+r[1]]);
     m.cer=serie(ma.cer).map(r=>[r[0],+r[1]]);m.mep=serie(ma.dolar_mep).map(r=>[r[0],+r[1]]);
     m.fRF=(ix.actualizado&&ix.actualizado.precios)||(m.idx.length?m.idx[m.idx.length-1][0]:'');
@@ -365,6 +365,7 @@ async function cargarMk(force){
     const flk=fl.flujos||{};
     const flOf=ts=>{for(const t of ts)if(flk[t])return t;for(const t of ts){const b=t.replace(/[DC]$/,'');if(flk[b])return b;if(flk[b+'D'])return b+'D'}return null};
     for(const it of on.ons||[]){const ts=tks(it);const k=flOf(ts)||ts[0];for(const t of ts){m.onm[t]=k;if(it.emisor)m.nm[t]=it.emisor}}
+    if(pmj&&pmj.fechas&&pmj.precios){m.pm={f:pmj.fechas,p:{}};for(const k in pmj.precios)m.pm.p[k.toUpperCase()]=pmj.precios[k];m.pm.a={};for(const k in pmj.precios_ajustados||{})m.pm.a[k.toUpperCase()]=pmj.precios_ajustados[k];m.pm.cr=(pmj.cambios_ratio||[]).map(z=>[String(z.ticker||'').toUpperCase(),z.fecha])}
     const hs=(hi&&hi.series)||{};for(const it of on.ons||[]){const ts=tks(it),hk=ts.find(x=>hs[x]);if(!hk)continue;if(!m.hist[hk])m.hist[hk]=hs[hk].filter(r=>r[0]>='2024-01-01');for(const t of ts)m.hk[t]=hk}
     for(const it of on.soberanos||[]){const ts=tks(it);const k=flOf(ts);for(const t of ts){m.sob.push(t);if(k)m.onm[t]=k}}
     for(const k in flk){const pg=flk[k].pagos||[];m.fl[k]=pg.filter(p=>p.cupon>0).map(p=>[p.fecha,+p.cupon]);m.fa[k]=pg.filter(p=>p.cupon>0||p.amortizacion>0).map(p=>[p.fecha,+p.cupon||0,+p.amortizacion||0]);m.mo[k]=flk[k].moneda_pago||''}
@@ -532,15 +533,18 @@ const COM=0.005;
 function propio(t,ref){const T=String(t).toUpperCase().split('-')[0].replace(/\.[A-Z]$/,''),e=MK.etf[T];return!!(e&&e.us===ref)}
 const P912={};
 function asset912(t){const g=clasif(t).g;if(g==='arg')return'stocks';if(g==='sob')return'bonds';if(g==='acc'||g==='tec'||g==='etf'||g==='otr')return'cedears';return null}
-async function prepara(c,desde){
+async function prepara(c,desde){if(MK&&MK.pm)return;
   const L=LL(),x=filas().find(y=>y.c===c);if(!L||!x||!desde)return;
   const ts=new Set(x.ps.map(p=>String(p.t).toUpperCase()));for(const m of D.movs[c]||[])if(m.f>=desde&&m.tk)ts.add(String(m.tk).toUpperCase());
   const need=[...ts].filter(t=>{const a=asset912(t);if(!a)return false;if(a==='bonds'&&MK.hk&&MK.hk[t])return false;return!P912[a+'/'+t]});
   await Promise.all(need.map(async t=>{const a=asset912(t);try{const r=await fetch('https://data912.com/historical/'+a+'/'+encodeURIComponent(t),{cache:'no-store'});P912[a+'/'+t]=r.ok?(await r.json()).filter(z=>z&&z.date&&z.c>0).map(z=>[String(z.date).slice(0,10),+z.c]):[]}catch(_){P912[a+'/'+t]=[]}}));
 }
+function precioMes(t,d){const P=MK&&MK.pm;if(!P)return null;let i=-1;for(let j=0;j<P.f.length;j++)if(P.f[j]<=d)i=j;if(i<0)return null;const T=String(t).toUpperCase();const raw=P.p[T];if(raw&&raw[i]!=null)return+raw[i];const aj=P.a[T];if(aj&&aj[i]!=null&&!P.cr.some(([k,f])=>k===T&&f>P.f[i]))return+aj[i];return null}
 function precioIni(t,q,desde){
   const d1=menosDias(desde,1);
   const h=costoHist(t,q,d1);if(h)return h;
+  const pmv=precioMes(t,d1);if(pmv!=null){const fx=enFecha(MK.mep,d1);return fx?q*pmv/fx:null}
+  if(MK&&MK.pm)return null;
   const a=asset912(t);if(!a)return null;const sr=P912[a+'/'+t];if(!sr||!sr.length||sr[0][0]>d1)return null;
   const px=enFecha(sr,d1),fx=enFecha(MK.mep,d1);if(!px||!fx)return null;return q*px/(a==='bonds'?100:1)/fx;
 }
@@ -597,7 +601,7 @@ function calcInforme(c,opt){
   const ctx=[];
   if(first){const a=refRet('QQQ',first,fin,null),b=refRet('SPY',first,fin,null),o=refRet('on',first,fin,null),m=enFecha(MK.mep,fin)/enFecha(MK.mep,first)-1,i=enFecha(MK.cer,fin)/enFecha(MK.cer,first)-1;
     if(a!=null)ctx.push(['Nasdaq 100',a,'Tecnológicas de EE.UU.']);if(b!=null)ctx.push(['S&amp;P 500',b,'Las 500 mayores empresas de EE.UU.']);if(o!=null)ctx.push(['ONs argentinas',o,'Índice de ONs, con cupones']);if(isFinite(m))ctx.push(['Dólar MEP',m,'Frente al peso']);if(isFinite(i))ctx.push(['Inflación',i,'Variación del CER'])}
-  return{x,fin,first:desde||first,desde,sinP,G:out,VIH,fixN,NC:lt.closed.filter(c=>rgrp(c.t)).length,VI,VA,COB,R,RM,DIF:R!=null&&RM!=null?R-RM:null,cash,rentas,pend,ctx,sinMov:!mv.length,sinBase:[...new Set(lt.sinBase)]};
+  return{x,fin,first:desde||first,desde,sinP,VINI:(lt.iniR||[]).reduce((a,z)=>a+z.usd,0),G:out,VIH,fixN,NC:lt.closed.filter(c=>rgrp(c.t)).length,VI,VA,COB,R,RM,DIF:R!=null&&RM!=null?R-RM:null,cash,rentas,pend,ctx,sinMov:!mv.length,sinBase:[...new Set(lt.sinBase)]};
 }
 const fmtN=(v,d=0)=>Math.abs(v).toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const rp=(v,d=1)=>v==null||!isFinite(v)?'—':(v>0.0005?'+':v<-0.0005?'−':'')+fmtN(v*100,d)+'%';
@@ -706,7 +710,7 @@ async function editorInforme(c,desde){
   <div class="controls" style="margin-top:10px"><span class="lbl">Medir desde</span><input type="date" id="idesde" value="${esc(desde||'')}"><span class="sub">${desde?'Lo que ya tenía a esa fecha se valúa al precio de ese día y desde ahí se mide.':'Sin fecha: mide cada inversión desde su compra.'}</span></div>
   ${I.sinP&&I.sinP.length?`<div class="banner" style="margin:10px 0">No se encontró el precio al ${fd(desde)} de: ${esc(I.sinP.join(', '))}. Para esas posiciones se usa el costo del listado.</div>`:''}
   ${I.sinBase.length?`<div class="banner" style="margin:10px 0">Hay ventas sin la compra correspondiente en los movimientos (${esc(I.sinBase.join(', '))}): la compra es anterior al período del Excel. Esas ventas no se cuentan.</div>`:''}
-  <div class="minik"><div><b class="${cls(I.R)}">${pct(I.R)}</b><span>Cartera</span></div><div><b>${pct(I.RM)}</b><span>Referencia de igual riesgo</span></div><div><b class="${cls(I.DIF)}">${pts(I.DIF)}</b><span>Diferencia</span></div><div><b>${usd(I.VIH)}</b><span>Costo de la cartera actual</span></div><div><b>${usd(I.COB)}</b><span>Rentas</span></div></div>
+  <div class="minik"><div><b class="${cls(I.R)}">${pct(I.R)}</b><span>Cartera</span></div><div><b>${pct(I.RM)}</b><span>Referencia de igual riesgo</span></div><div><b class="${cls(I.DIF)}">${pts(I.DIF)}</b><span>Diferencia</span></div><div><b>${usd(I.VIH)}</b><span>Costo de la cartera actual</span></div>${I.desde?`<div><b>${usd(I.VINI)}</b><span>Inversiones al ${fd(I.desde)} (sin liquidez ni FCI)</span></div>`:''}<div><b>${usd(I.COB)}</b><span>Rentas</span></div></div>
   <div class="tw" style="max-height:none;margin-top:8px"><table class="nohov"><thead><tr><th>Grupo</th><th class="n">Invertido US$</th><th class="n">Hoy US$</th><th class="n">Rentas US$</th><th class="n">Resultado</th><th>Índice</th><th class="n">Índice</th></tr></thead><tbody>${I.G.map(g=>`<tr><td class="l"><b>${g.n}</b><br><span class="m" style="font-size:11px">${esc(g.sub)}</span></td><td class="n">${nf(g.vi)}</td><td class="n">${nf(g.va)}</td><td class="n">${nf(g.cob)}</td><td class="n ${cls(g.r)}">${pct(g.r)}${g.k==='ars'?' en $':''}</td><td class="m">${g.neutral?'Sin índice':g.ix.replace('&amp;','&')}</td><td class="n m">${g.neutral?'—':pct(g.mx)}</td></tr>`).join('')}</tbody></table></div>
   ${I.pend.length?`<h2>Cupones cortados sin acreditar</h2><p class="lead">Según el calendario de RF, estos cupones ya se cortaron pero no aparecen en los movimientos. Se suman como rentas a cobrar; destildá los que ya cobró o no correspondan.</p>${I.pend.map(p=>`<label style="display:flex;gap:8px;align-items:center;margin:4px 0;font-size:12.5px"><input type="checkbox" class="pd" value="${esc(p.t+p.f)}" checked> <b style="font-family:var(--mono)">${esc(p.t)}</b> · ${fd(p.f)} · ${usd(p.usd)}</label>`).join('')}`:''}
   ${I.first?`<p class="lead" style="margin-top:10px">Período de este cliente: desde ${fd(I.first)} (${Math.max(1,Math.round((new Date(I.fin)-new Date(I.first))/2629746000))} ${Math.round((new Date(I.fin)-new Date(I.first))/2629746000)>1?'meses':'mes'}). ${(new Date(I.fin)-new Date(I.first))/2629746000<6?'<b style="color:#f3d27a">Es un período corto: revisá que el texto de contexto hable de estos meses y no de todo el año.</b>':''}</p>`:''}
