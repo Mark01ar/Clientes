@@ -384,7 +384,7 @@ function clasif(t){
   if(MK&&MK.sob.includes(t)||SOB.test(t))return{g:'sob',r:'sob',k:MK&&MK.onm[t]};
   if(MK&&MK.onm[t])return{g:'on',r:'on',k:MK.onm[t]};
   if(ARS.test(t))return{g:'ars',r:'infl'};
-  if(MK&&MK.etf[t]){const e=MK.etf[t],b=BENCH[e.b];return{g:'etf',r:b||(MK.ser[e.us]?e.us:'neutral')}}
+  if(MK&&MK.etf[t]){const e=MK.etf[t],b=BENCH[e.b];return{g:'etf',r:b===e.us?'neutral':b||(MK.ser[e.us]?e.us:'neutral')}}
   if(MK&&MK.emp[t])return{g:MK.emp[t],r:MK.emp[t]==='tec'?'QQQ':'SPY'};
   if(/^[A-Z0-9]{4}O$/.test(t))return{g:'on',r:'on'};
   return{g:'otr',r:'neutral'};
@@ -408,7 +408,7 @@ function evaluar(ps,fL){
     const d0=p.d!=null?menosDias(fL,p.d):null;
     const cup=d0&&(c.g==='on'||c.g==='sob')?cupones(c.k,p.q,d0,fL):0;
     const gg=(p.g||0)+cup,own=gg/p.ai;
-    const rr=d0?refRet(c.r,d0,fL,own):own;
+    const b0=d0&&c.r!=='neutral'?refRet(c.r,d0,fL,own):own,rr=b0===own?own:(1-COM)*(1+b0)-1;
     const neu=!d0||c.r==='neutral'||rr===own;
     x.ai+=p.ai;x.g+=gg;x.rf+=p.ai*rr;x.refs[neu?'neutral':c.r]=(x.refs[neu?'neutral':c.r]||0)+p.ai;
     ai+=p.ai;g+=gg;rf+=p.ai*rr;if(!neu)cmp+=p.ai;
@@ -482,7 +482,7 @@ function rgrp(t){
   const c=clasif(t),T=String(t).toUpperCase().split('-')[0].replace(/\.[A-Z]$/,'');
   if(c.g==='liq'||/^(USD|US\$|ARS)$/.test(T))return null;
   if(c.g==='on')return'rfu';if(c.g==='sob')return'sob';if(c.g==='ars')return'ars';if(c.g==='acc')return'usa';if(c.g==='tec')return'tec';if(c.g==='arg')return'arg';if(c.g==='fci')return'fci';
-  if(c.g==='etf'){const e=MK.etf[T]||{};if(c.r==='QQQ'||e.g==='tecnologia')return'tec';if(c.r==='EEM')return'em';if(c.r==='GLD')return'oro';if(['SPY','DIA','IWM'].includes(c.r)||['sector','spx','midcap','global','desarrollados','dow','russell2000'].includes(e.b))return'usa';return'otr'}
+  if(c.g==='etf'){const e=MK.etf[T]||{};if(e.b==='ndx'||e.g==='tecnologia')return'tec';if(e.b==='em')return'em';if(e.b==='oro')return'oro';if(['sector','spx','midcap','global','desarrollados','dow','russell2000'].includes(e.b))return'usa';return'otr'}
   return'otr';
 }
 const usdMov=(m,f)=>{const mo=norm(m.mo);if(/dolar|dollar|u\$s|usd/.test(mo))return m.im;const fx=enFecha(MK.mep,f||m.f);return fx?m.im/fx:0};
@@ -514,33 +514,36 @@ function lotes(mv){
   }
   return{by,closed,inc,incF,am,sinBase,key};
 }
+const COM=0.005;
+function propio(t,ref){const T=String(t).toUpperCase().split('-')[0].replace(/\.[A-Z]$/,''),e=MK.etf[T];return!!(e&&e.us===ref)}
 function calcInforme(c,opt){
   const L=LL(),x=filas().find(y=>y.c===c);if(!L||!x)return null;
   const fin=L.f,mv=D.movs[c]||[],lt=lotes(mv);
-  let VIH=0;const G={};const g=k=>G[k]||(G[k]={vi:0,va:0,cob:0,rf:0,vA:0,aA:0,rfA:0,tks:{},own:false});
-  let cash=0,first=null;const pos={};
+  let VIH=0;const G={};const g=k=>G[k]||(G[k]={now:0,vi:0,va:0,cob:0,rf:0,vA:0,aA:0,rfA:0,tks:{},own:false});
+  let cash=0,first=null;const pos={},selfT=new Set();
   for(const p of x.ps){const t=String(p.t).toUpperCase();if(!pos[t])pos[t]={a:0,q:0,ai:0,d:p.d,t};pos[t].a+=p.a||0;pos[t].q+=p.q||0;pos[t].ai+=p.ai||0}
   for(const t in pos){
     const p=pos[t],k=rgrp(t);
     if(!k){cash+=p.a;continue}
     if(!(p.a>=0.5))continue;
-    const X=g(k);X.va+=p.a;X.tks[t]=(X.tks[t]||0)+p.a;
-    const ref=RG[k][3],lots=(lt.by[lt.key(t)]||[]).filter(l=>l.q>1e-9);
+    const X=g(k);X.va+=p.a;X.now+=p.a;X.tks[t]=(X.tks[t]||0)+p.a;
+    const ref=RG[k][3],self=propio(t,ref),lots=(lt.by[lt.key(t)]||[]).filter(l=>l.q>1e-9);
     const lq=lots.reduce((s,l)=>s+l.q,0);
     const use=[];
     if(lq>0&&p.q>0){const sc=Math.min(1,p.q/lq);for(const l of lots)use.push({f:l.f,usd:l.usd*sc,ars:l.ars!=null?l.ars*sc:null});if(lq<p.q*0.995&&p.ai>0&&p.d!=null)use.push({f:menosDias(fin,p.d),usd:p.ai*(1-lq/p.q),ars:null})}
     else if(p.ai>0)use.push({f:p.d!=null?menosDias(fin,p.d):fin,usd:p.ai,ars:null});
-    for(const u of use){X.vi+=u.usd;VIH+=u.usd;if(!first||u.f<first)first=u.f;if(ref!=='neutral')X.rf+=u.usd*(1+refRet(ref,u.f,fin,0));
+    if(self){selfT.add(t);X.rf+=p.a}
+    for(const u of use){X.vi+=u.usd;VIH+=u.usd;if(!first||u.f<first)first=u.f;if(ref!=='neutral'&&!self)X.rf+=u.usd*(1-COM)*(1+refRet(ref,u.f,fin,0));
       if(k==='ars'){const m0=enFecha(MK.mep,u.f),m1=enFecha(MK.mep,fin);const a0=u.ars!=null?u.ars:u.usd*m0;X.vA+=a0;X.rfA+=a0*(enFecha(MK.cer,fin)/enFecha(MK.cer,u.f));X.aA+=p.a*m1*(u.usd/(use.reduce((s,z)=>s+z.usd,0)||1))}}
     if(ref==='neutral')X.own=true;
   }
   for(const cl of lt.closed){
     const k=rgrp(cl.t);if(!k)continue;const X=g(k),ref=RG[k][3];
     X.vi+=cl.usdIn;X.va+=cl.usdOut;X.tks[cl.t]=X.tks[cl.t]||0;if(!first||cl.fb<first)first=cl.fb;
-    if(ref!=='neutral')X.rf+=cl.usdIn*(1+refRet(ref,cl.fb,cl.fs,0));
+    if(ref!=='neutral'){if(propio(cl.t,ref)){selfT.add(cl.t);X.rf+=cl.usdOut}else X.rf+=cl.usdIn*(1-COM)*(1+refRet(ref,cl.fb,cl.fs,0))*(1-COM)}
     if(k==='ars'&&cl.arsIn!=null&&cl.arsOut!=null){X.vA+=cl.arsIn;X.aA+=cl.arsOut;X.rfA+=cl.arsIn*(enFecha(MK.cer,cl.fs)/enFecha(MK.cer,cl.fb))}
   }
-  for(const t in lt.inc){const k=rgrp(t);if(!k)continue;g(k).cob+=lt.inc[t]}
+  for(const t in lt.inc){const k=rgrp(t);if(!k)continue;g(k).cob+=lt.inc[t];if(selfT.has(t))g(k).rf+=lt.inc[t]}
   for(const t in lt.am){const k=rgrp(t);if(!k)continue;g(k).va+=lt.am[t]}
   const pend=[];
   for(const t in pos){const k=rgrp(t);if(k!=='rfu'&&k!=='sob')continue;const fk=MK.onm[t];if(!fk||!MK.fl[fk])continue;
@@ -554,7 +557,7 @@ function calcInforme(c,opt){
     VI+=X.vi;VA+=X.va;COB+=X.cob;RF+=rfFull;
     const rA=k==='ars'&&X.vA>0?(X.aA-X.vA+X.cob*enFecha(MK.mep,fin))/X.vA:null,iA=k==='ars'&&X.vA>0?X.rfA/X.vA-1:null;
     const nombres=Object.entries(X.tks).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([t])=>MK.nm&&MK.nm[t]||t);
-    out.push({k,n:RG[k][0],col:RG[k][1],ix:RG[k][2],neutral:RG[k][3]==='neutral',vi:X.vi,va:X.va,cob:X.cob,r:k==='ars'&&rA!=null?rA:r,mx:k==='ars'&&iA!=null?iA:rf,rU:r,mxU:rf,sub:nombres.join(', ')});
+    out.push({k,n:RG[k][0],col:RG[k][1],ix:RG[k][2],neutral:RG[k][3]==='neutral',vi:X.vi,va:X.va,now:X.now,cob:X.cob,r:k==='ars'&&rA!=null?rA:r,mx:k==='ars'&&iA!=null?iA:rf,rU:r,mxU:rf,sub:nombres.join(', ')});
   }
   const R=VI>0?(VA-VI+COB)/VI:null,RM=VI>0?RF/VI-1:null;
   const rentas=Array(12).fill(0),m0=new Date(fin+'T12:00:00Z');
@@ -572,9 +575,10 @@ const rcol=v=>v>0.0005?'#1e7a4f':v<-0.0005?'#b3261e':'#5f6670';
 function fLarga(f){const d=new Date(f+'T12:00:00Z');return d.getUTCDate()+' de '+MESES[d.getUTCMonth()]+' de '+d.getUTCFullYear()}
 function htmlInforme(I,o){
   const NAVY='#1b2a4a',GOLD='#2c4a7c',MUT='#5f6670',LINE='#d9dde3',GRN='#1e7a4f';
-  const G=I.G.filter(g=>g.va>=0.5||g.vi>=0.5),VA=G.reduce((s,g)=>s+g.va,0)||1,comp=G.filter(g=>!g.neutral);
-  const w=g=>g.va/VA;
-  const alloc=`<div class="abar">${G.map(g=>`<div style="width:${(w(g)*100).toFixed(2)}%;background:${g.col}"></div>`).join('')}</div><div class="alg">${G.map(g=>`<div><i style="background:${g.col}"></i><span>${g.n}</span><b>${fmtN(w(g)*100)}%</b></div>`).join('')}</div>`;
+  const G=I.G.filter(g=>g.va>=0.5||g.vi>=0.5),comp=G.filter(g=>!g.neutral);
+  const GN=G.filter(g=>g.now>=0.5).map(g=>({n:g.n,col:g.col,v:g.now}));if(I.cash>=0.5)GN.push({n:'Liquidez',col:'#c9d1dc',v:I.cash});const VA=GN.reduce((s,g)=>s+g.v,0)||1;
+  const w=g=>g.v/VA;
+  const alloc=`<div class="abar">${GN.map(g=>`<div style="width:${(w(g)*100).toFixed(2)}%;background:${g.col}"></div>`).join('')}</div><div class="alg">${GN.map(g=>`<div><i style="background:${g.col}"></i><span>${g.n}</span><b>${fmtN(w(g)*100)}%</b></div>`).join('')}</div>`;
   const VIc=comp.reduce((s,g)=>s+g.vi,0)||1;
   const refbar=`<div class="abar thin">${comp.map(g=>`<div style="width:${(g.vi/VIc*100).toFixed(2)}%;background:${g.col}"></div>`).join('')}</div><div class="rgl" style="grid-template-columns:repeat(${Math.min(comp.length,comp.length>4?7:4)},1fr)">${comp.map(g=>`<div><i style="background:${g.col}"></i><span><b>${fmtN(g.vi/VIc*100)}%</b> en ${RTX[g.k]||g.ix}</span><small>porque la cartera tiene ${fmtN(g.vi/VIc*100)}% en ${g.n.charAt(0).toLowerCase()+g.n.slice(1)}</small></div>`).join('')}</div>`;
   const mxv=Math.max(0.01,...comp.map(g=>Math.max(Math.abs(g.r),Math.abs(g.mx))))*1.12;
@@ -587,7 +591,7 @@ function htmlInforme(I,o){
   const gana=I.DIF>0.0005,best=[...comp].sort((a,b)=>(b.r-b.mx)-(a.r-a.mx));
   const fdesde=I.first?MESES[+I.first.slice(5,7)-1]+' de '+I.first.slice(0,4):'';
   const syn=[`En el período, la cartera tuvo un resultado de <b>${rp(I.R)}</b>, frente a <b>${rp(I.RM)}</b> de una cartera con su mismo riesgo.`];
-  if(best.length>1){const b=best[0],wv=best[best.length-1];const lc=n=>n.charAt(0).toLowerCase()+n.slice(1);if(b.r-b.mx>0.0005)syn.push(`Lo que más aportó frente a su índice fue ${lc(b.n)}${wv.r-wv.mx<-0.0005?`; lo que más restó, ${lc(wv.n)}`:''}.`);else if(wv.r-wv.mx<-0.0005)syn.push(`Lo que más restó frente a su índice fue ${lc(wv.n)}.`)}
+  if(best.length>1){const b=best[0],wv=best[best.length-1];const lc=n=>n.charAt(0).toLowerCase()+n.slice(1);if(b.r-b.mx>0.0005)syn.push(`Lo que más aportó frente a su índice fue ${lc(b.n)}${wv.r-wv.mx<-0.0005?`; lo que más restó, ${lc(wv.n)}`:''}${/\.$/.test(wv.n)&&wv.r-wv.mx<-0.0005?'':'.'}`);else if(wv.r-wv.mx<-0.0005)syn.push(`Lo que más restó frente a su índice fue ${lc(wv.n)}${/\.$/.test(wv.n)?'':'.'}`)}
   if(TOTI>=1)syn.push(`Los bonos de la cartera generarán alrededor de <b>${rus(TOTI)}</b> en cupones en los próximos 12 meses.`);
   if(o.coment)syn.push(esc(o.coment));
   const pendTxt=I.pend.length&&!(o.sinPend||[]).length?` Incluye ${I.pend.length===1?'un cupón cortado':'cupones cortados'} que todavía no se ${I.pend.length===1?'acreditó':'acreditaron'} en la cuenta.`:'';
@@ -611,7 +615,7 @@ ${q('04','¿Mis inversiones le ganaron al mercado?')}
 <table class="gt"><tr><th>Grupo</th><th>Resultado frente a su índice</th><th></th></tr>${rows}</table>
 ${G.some(g=>g.neutral)?`<p class="body sm">${G.filter(g=>g.neutral).map(g=>g.n).join(', ')} no tienen un índice comparable y cuentan en la referencia con su propio resultado.</p>`:''}
 <div class="syn"><div class="sub2" style="margin-top:0">En síntesis</div><ul>${syn.map(s=>`<li>${s}</li>`).join('')}</ul></div>
-<div class="srcl">Fuentes: listado de la cuenta al ${fd(I.fin)} y movimientos. Referencias: S&amp;P 500 y Nasdaq 100 valuados en dólares MEP con el canje; índice de ONs y de bonos soberanos del analizador propio (retorno total en dólar MEP) al ${fd(MK.fRF)}; renta fija en pesos contra la inflación medida por el CER. Comparación aproximada, sin comisiones.</div>`;
+<div class="srcl">Fuentes: listado de la cuenta al ${fd(I.fin)} y movimientos. Referencias: S&amp;P 500 y Nasdaq 100 valuados en dólares MEP con el canje; índice de ONs y de bonos soberanos del analizador propio (retorno total en dólar MEP) al ${fd(MK.fRF)}; renta fija en pesos contra la inflación medida por el CER. La referencia paga las mismas comisiones (0,5% por operación); un ETF que replica su índice se compara contra sí mismo. Comparación aproximada.</div>`;
   const pages=[p1,p2],fl=fLarga(I.fin);
   const css=`@page{size:210mm 297mm;margin:0}*{box-sizing:border-box}html,body{margin:0;background:#fff}
 body{font-family:'InterR','Segoe UI',Arial,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-variant-numeric:tabular-nums lining-nums}
