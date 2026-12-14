@@ -537,7 +537,7 @@ function lotes(mv,iniFn){
       let rem=-b.q;const unit=b.usd/rem,unitA=b.allP?b.ars/rem:null;
       while(rem>1e-9&&L.length){const l=L[0],kq=Math.min(l.q,rem),fr=kq/l.q;
         const dias=(new Date(b.f)-new Date(l.f))/864e5;
-        if(!(dias<=3&&(SOB.test(b.t)||k[0]==='#')&&(l.ars!=null)!==(unitA!=null)))closed.push({t:l.t,fb:l.f,fs:b.f,usdIn:l.usd*fr,usdOut:unit*kq,arsIn:l.ars!=null?l.ars*fr:null,arsOut:unitA!=null?unitA*kq:null});
+        if(!((dias<=5&&SOB.test(b.t))||(dias<=3&&k[0]==='#'&&(l.ars!=null)!==(unitA!=null))))closed.push({t:l.t,fb:l.f,fs:b.f,usdIn:l.usd*fr,usdOut:unit*kq,arsIn:l.ars!=null?l.ars*fr:null,arsOut:unitA!=null?unitA*kq:null});
         l.usd-=l.usd*fr;if(l.ars!=null)l.ars-=l.ars*fr;l.q-=kq;rem-=kq;if(l.q<=1e-9)L.shift()}
       if(rem>1e-9)sinBase.push(b.t);
     }
