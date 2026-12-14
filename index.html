@@ -128,6 +128,16 @@ a{color:var(--acc)}
 .foot .sp{flex:1}
 .empty{color:var(--mute);padding:18px;text-align:center;font-size:12.5px}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--acc);color:#000;font-weight:700;font-size:12.5px;padding:9px 16px;z-index:70;display:none}
+.tcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+.tcard{background:var(--panel2);border:1px solid var(--line);border-top:3px solid #3a4a7a;padding:14px 16px;cursor:pointer;transition:border-color .15s}
+.tcard:hover{border-color:var(--bd)}.tcard.on{border-top-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.tcard .th b{display:block;color:#fff;font-size:15px}.tcard .th span{color:var(--mute);font-size:12px}
+.tcard .tn{margin-top:10px;color:var(--mute);font-size:12.5px}.tcard .tn b{font-family:var(--mono);font-size:26px;color:#fff;font-weight:600;margin-right:4px}
+.tbar{height:8px;background:#0a1026;border:1px solid var(--line);margin-top:8px}.tbar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),#f3d27a)}
+.tcard .tp{margin-top:6px;font-size:11.5px;color:var(--mute);font-family:var(--mono)}
+.tck{display:inline-flex;cursor:pointer}.tck input{display:none}.tck span{width:20px;height:20px;border:1.5px solid var(--bd);background:var(--panel2);display:inline-flex;align-items:center;justify-content:center;border-radius:3px}
+.tck input:checked+span{background:var(--green);border-color:var(--green)}.tck input:checked+span:after{content:'✓';color:#04140a;font-weight:800;font-size:13px}
+tr.tdone td{opacity:.55}tr.tdone td:first-child{opacity:1}
 footer{color:#6f7ba0;font-size:11px;margin-top:18px}
 .hid{display:none!important}
 @media(max-width:700px){.wrap{padding:8px 10px 20px}.card{padding:12px}}
@@ -140,9 +150,10 @@ footer{color:#6f7ba0;font-size:11px;margin-top:18px}
 <div class="brandrow"><h1><span class="logo"></span>MR <em>Clientes</em></h1><span class="sub">Base privada de clientes · cifrada en esta computadora</span></div>
 <div class="status"><span class="tx" id="stx"></span><span class="sp"></span><button class="btnl sm" id="bBk">Descargar respaldo</button><button class="btnl sm" id="bLock">Bloquear</button></div>
 <div id="ban"></div>
-<nav class="areas" id="nav"><button data-v="hoy" class="on">Hoy</button><button data-v="pan">Panel</button><button data-v="cli">Clientes</button><button data-v="car">Cargar datos</button><button data-v="res">Respaldo y seguridad</button></nav>
+<nav class="areas" id="nav"><button data-v="hoy" class="on">Hoy</button><button data-v="tar">Tareas</button><button data-v="pan">Panel</button><button data-v="cli">Clientes</button><button data-v="car">Cargar datos</button><button data-v="res">Respaldo y seguridad</button></nav>
 </header>
 <section class="card" id="vhoy"></section>
+<section class="card hid" id="vtar"></section>
 <section class="card hid" id="vpan"></section>
 <section class="card hid" id="vcli"></section>
 <section class="card hid" id="vcar"></section>
@@ -166,7 +177,7 @@ let K=null,SALT=null,D=null,PI=[],vista='hoy',filtro='todos',busq='',sortK='aum'
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const fd=s=>{if(!s)return '';const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s);return m?m[3]+'/'+m[2]+'/'+m[1]:esc(s)};
+const fd=s=>{if(!s)return '';const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s);return m?m[3]+'/'+m[2]+'/'+m[1]:''};
 const nf=(v,d=0)=>v==null||!isFinite(v)?'—':Number(v).toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const usd=v=>v==null?'—':'US$ '+nf(v);
 const pct=v=>v==null||!isFinite(v)?'—':(v>0?'+':'')+nf(v*100,1)+'%';
@@ -227,7 +238,7 @@ async function abrir(){
   catch(e){$('#pgo').disabled=false;$('#pgo').textContent='Desbloquear';$('#perr').textContent='Contraseña incorrecta.';$('#p1').select()}
 }
 function recordar(pw){try{if(window.PasswordCredential&&navigator.credentials)navigator.credentials.store(new PasswordCredential({id:'MR Clientes',password:pw,name:'MR Clientes'})).catch(()=>{})}catch(_){}}
-function sanear(){let n=0;for(const k in D.clientes){const f=D.clientes[k];if(f.email&&/mailto:/i.test(f.email)){f.email=limpiaMail(f.email);n++}}for(const p of D.pend)if(p.email&&/mailto:/i.test(p.email))p.email=limpiaMail(p.email);return n}
+function sanear(){let n=0;for(const k in D.clientes){const f=D.clientes[k];if(f.alta&&!/^\d{4}-\d{2}-\d{2}/.test(f.alta)){f.notas=f.notas||[];if(!f.notas.some(z=>z.t===f.alta))f.notas.push({f:hoy(),t:f.alta});f.alta='';n++}if(f.email&&/mailto:/i.test(f.email)){f.email=limpiaMail(f.email);n++}}for(const p of D.pend)if(p.email&&/mailto:/i.test(p.email))p.email=limpiaMail(p.email);return n}
 function entrar(){if(sanear())guardar(false);$('#lock').classList.add('hid');$('#app').classList.remove('hid');ver++;mostrar(vista);status();idle();cargarMk(false).then(()=>{if(vista==='pan')vPan();if(vista==='hoy')vHoy()})}
 function bloquear(){K=null;D=null;SALT=null;PI=[];cache=null;calcC=null;lockScreen('abrir')}
 function idle(){clearTimeout(idleT);if(K)idleT=setTimeout(bloquear,IDLE)}
@@ -252,7 +263,7 @@ function status(){
   $('#ban').innerHTML=pend?`<div class="banner"><span>${r?'Pasaron '+dias+' días desde el último respaldo':'Todavía no hiciste ningún respaldo'} y hay ${D.meta.cambios} ${D.meta.cambios===1?'cambio':'cambios'} sin respaldar.</span><span class="sp"></span><button class="btnp sm" id="bBk2">Descargar respaldo</button></div>`:'';
   if(pend)$('#bBk2').onclick=respaldar;
 }
-function mostrar(v){vista=v;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));['hoy','pan','cli','car','res'].forEach(x=>$('#v'+x).classList.toggle('hid',x!==v));({hoy:vHoy,pan:vPan,cli:vCli,car:vCar,res:vRes})[v]()}
+function mostrar(v){vista=v;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));['hoy','tar','pan','cli','car','res'].forEach(x=>$('#v'+x).classList.toggle('hid',x!==v));({hoy:vHoy,tar:vTar,pan:vPan,cli:vCli,car:vCar,res:vRes})[v]()}
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)mostrar(b.dataset.v)};
 $('#bLock').onclick=bloquear;$('#bBk').onclick=respaldar;
 
@@ -724,11 +735,12 @@ async function editorInforme(c,desde){
   $('#idesde').onchange=e=>editorInforme(c,e.target.value||'');
   $('#iwa').onclick=()=>waModal(c,'inf',null,true);
   $('#igo').onclick=async()=>{
+    const w=window.open('','_blank');if(!w)return toast('El navegador bloqueó la ventana: permití ventanas emergentes para este sitio');
     const sinPend=[...document.querySelectorAll('.pd')].filter(i=>!i.checked).map(i=>i.value);
     const o={nombre:$('#inom').value.trim()||nombre,contexto:$('#ictx').value.trim(),coment:$('#icom').value.trim(),sinPend};
     if(o.contexto!==(D.meta.ctxInf||'')){D.meta.ctxInf=o.contexto;await guardar(false)}
+    await marcar(TK_A,c,'gen',hoy());
     const J=calcInforme(c,{sinPend,desde});
-    const w=window.open('','_blank');if(!w)return toast('El navegador bloqueó la ventana: permití ventanas emergentes para este sitio');
     w.document.open();w.document.write(htmlInforme(J,o));w.document.close();
   };
   $('#mod').classList.add('on');$('#mod').scrollTop=0;
@@ -786,7 +798,7 @@ function vHoy(){
   el.querySelectorAll('tr[data-c]').forEach(r=>r.onclick=()=>ficha(r.dataset.c));
 }
 
-const WA_T={gen:'Saludo',cob:'Cobro de renta',liq:'Plata disponible',inf:'Informe listo'};
+const WA_T={gen:'Saludo',cob:'Cobro de renta',liq:'Plata disponible',inf:'Informe listo',rea:'Reactivar cuenta'};
 let hSin=60;
 function contactos(c){if(!D.contactos)D.contactos={};return D.contactos[c]||[]}
 function ultimo(c){const L=contactos(c);return L.length?L.reduce((a,b)=>a.f>=b.f?a:b).f:''}
@@ -798,6 +810,7 @@ function textoWa(tipo,n,x){
   const h=`Hola ${n||''}, ¿cómo estás?`.replace(' ,',',');
   if(tipo==='cob')return`${h} ${x&&x.f?`El ${fd(x.f)}`:'En estos días'} se acredita ${x&&x.det?x.det:'una renta de tus bonos'}${x&&x.m?` por ${usd(x.m)}`:''}. Si te parece, vemos juntos qué hacer con ese dinero.`;
   if(tipo==='liq')return`${h} Vi que en la cuenta tenés ${x&&x.m?usd(x.m):'dinero'} disponibles. Si te interesa, te comento un par de alternativas para que no queden sin rendimiento.`;
+  if(tipo==='rea')return`${h} Hace un tiempo abriste tu cuenta y no llegamos a arrancar con las inversiones. Si te interesa, te cuento qué alternativas hay hoy según lo que estés buscando, sin compromiso.`;
   if(tipo==='inf')return`${h} Te preparé la revisión de tu cartera con el resultado del período. Si te parece, te la envío y la vemos cuando puedas.`;
   return`${h} `;
 }
@@ -818,7 +831,7 @@ function waModal(c,tipo,x,volver){
     if($('#wb'))$('#wb').onclick=()=>ficha(c);
     $('#wgo').onclick=async e=>{const num=telWa($('#wtel').value);if(!num){e.preventDefault();return}
       if(f){let ch=false;const t=$('#wtel').value.trim(),nn=$('#wn').value.trim();if(t&&t!==f.tel){f.tel=t;ch=true}if(nn&&nn!==trato(c)){f.trato=nn;ch=true}if(ch)f.mod=new Date().toISOString()}
-      await registrar(c,'WhatsApp',WA_T[tp]);toast('Contacto registrado');if(volver)ficha(c);else $('#mod').classList.remove('on');if(vista==='hoy')vHoy();if(vista==='cli')tabla()};
+      await registrar(c,'WhatsApp',WA_T[tp]);if(tp==='rea')await marcar(TK_R,c,'hecho',hoy());if(tp==='inf')await marcar(TK_A,c,'env',hoy());toast('Contacto registrado');if(vista==='tar')vTar();if(volver)ficha(c);else $('#mod').classList.remove('on');if(vista==='hoy')vHoy();if(vista==='cli')tabla()};
   };
   pintar();$('#mod').classList.add('on');$('#mod').scrollTop=0;
 }
@@ -832,6 +845,47 @@ function sinContacto(){
   return filas().filter(x=>x.fondos).map(x=>{const u=ultimo(x.c);return{x,u,d:diasDesde(u)}}).filter(r=>r.d==null||r.d>=hSin).sort((a,b)=>b.x.aum-a.x.aum);
 }
 function wireWa(root){root.querySelectorAll('.wa').forEach(b=>b.onclick=e=>{e.stopPropagation();waModal(b.dataset.c,b.dataset.t,b.dataset.x?JSON.parse(b.dataset.x):null)})}
+
+const TK_A='anual-2026',TK_R='react-2026';
+let tVis='anual',tFil='pend',tBus='',tMin=0;
+function tarea(k,c){if(!D.tareas)D.tareas={};const T=D.tareas[k]||(D.tareas[k]={});return T[c]||null}
+async function marcar(k,c,campo,val){if(!D.tareas)D.tareas={};const T=D.tareas[k]||(D.tareas[k]={});const o=T[c]||(T[c]={});if(val)o[campo]=val;else delete o[campo];if(!Object.keys(o).length)delete T[c];await guardar()}
+function listaAnual(){return filas().filter(x=>x.fondos&&x.aum>=tMin&&!(x.f&&/cerrada/i.test(x.f.estado||''))).map(x=>({x,t:tarea(TK_A,x.c)||{}}))}
+function listaReact(){return filas().filter(x=>x.f&&!x.fondos&&!/cerrada|sin cuenta/i.test(x.f.estado||'')).map(x=>({x,t:tarea(TK_R,x.c)||{}}))}
+function vTar(){
+  const el=$('#vtar'),A=listaAnual(),Rr=listaReact();
+  const nA=A.filter(r=>r.t.env).length,nR=Rr.filter(r=>r.t.hecho).length;
+  const card=(k,tit,sub,n,N,on)=>`<div class="tcard ${on?'on':''}" data-v="${k}"><div class="th"><b>${tit}</b><span>${sub}</span></div><div class="tn"><b>${nf(n)}</b> de ${nf(N)}</div><div class="tbar"><i style="width:${N?(n/N*100).toFixed(1):0}%"></i></div><div class="tp">${N?nf(n/N*100,0):0}% completado · faltan ${nf(N-n)}</div></div>`;
+  el.innerHTML=`<div class="tcards">${card('anual','Informe anual 2026','Enviar la revisión de cartera a cada cliente activo',nA,A.length,tVis==='anual')}${card('react','Reactivar cuentas','Contactar a los clientes con cuenta abierta y sin fondos',nR,Rr.length,tVis==='react')}</div>
+  <div class="controls" style="margin-top:14px"><div class="seg" id="tf">${[['pend','Pendientes'],['hech','Hechos'],['todos','Todos']].map(([k,t])=>`<button data-f="${k}" class="${tFil===k?'on':''}">${t}</button>`).join('')}</div>
+  ${tVis==='anual'?`<div class="seg" id="tm">${[[0,'Todos los montos'],[1000,'Más de US$ 1.000']].map(([k,t])=>`<button data-m="${k}" class="${tMin===k?'on':''}">${t}</button>`).join('')}</div>`:''}
+  <input type="search" id="tq" placeholder="Buscar nombre o comitente" value="${esc(tBus)}" style="min-width:240px;flex:1;max-width:380px"></div><div id="ttbl"></div>`;
+  el.querySelectorAll('.tcard').forEach(b=>b.onclick=()=>{tVis=b.dataset.v;vTar()});
+  el.querySelectorAll('#tf button').forEach(b=>b.onclick=()=>{tFil=b.dataset.f;vTar()});
+  el.querySelectorAll('#tm button').forEach(b=>b.onclick=()=>{tMin=+b.dataset.m;vTar()});
+  $('#tq').oninput=e=>{tBus=e.target.value;tTabla()};
+  tTabla();
+}
+function tTabla(){
+  const q=norm(tBus),an=tVis==='anual';
+  let F=an?listaAnual():listaReact();
+  const done=r=>an?!!r.t.env:!!r.t.hecho;
+  F=F.filter(r=>tFil==='todos'||(tFil==='pend'&&!done(r))||(tFil==='hech'&&done(r)));
+  if(q)F=F.filter(r=>norm(r.x.c+' '+r.x.nom).includes(q));
+  F.sort(an?(a,b)=>b.x.aum-a.x.aum:(a,b)=>((b.x.f.alta||'')>(a.x.f.alta||'')?1:-1));
+  const chk=(r)=>`<label class="tck"><input type="checkbox" data-c="${r.x.c}" ${done(r)?'checked':''}><span></span></label>`;
+  const H=an?`<th style="width:44px"></th><th>Cliente</th><th class="n">AUM US$</th><th>Movimientos</th><th>Informe</th><th>Enviado</th><th></th>`:`<th style="width:44px"></th><th>Cliente</th><th>Alta</th><th>Ocupación</th><th>Teléfono</th><th>Último contacto</th><th>Contactado</th><th></th>`;
+  const row=r=>{const x=r.x,f=x.f||{},nm=(D.movs[x.c]||[]).length,uc=ultimo(x.c);
+    return an?`<tr class="${done(r)?'tdone':''}" data-c="${x.c}">${'<td>'+chk(r)+'</td>'}<td class="l"><b>${esc(x.nom)}</b> <span class="m">${x.c}</span>${x.sinf?' <span class="pl w">sin ficha</span>':''}</td><td class="n">${nf(x.aum)}</td><td>${nm?`<span class="pl g">${nm} cargados</span>`:'<span class="pl">falta cargar</span>'}</td><td>${r.t.gen?`<span class="pl b">${fd(r.t.gen)}</span>`:'<span class="m">—</span>'}</td><td>${r.t.env?`<span class="pl g">${fd(r.t.env)}</span>`:'<span class="m">—</span>'}</td><td style="white-space:nowrap"><button class="btnl sm tinf" data-c="${x.c}">Informe</button> <button class="btnl sm wa" data-c="${x.c}" data-t="inf">WhatsApp</button></td></tr>`
+    :`<tr class="${done(r)?'tdone':''}" data-c="${x.c}"><td>${chk(r)}</td><td class="l"><b>${esc(x.nom)}</b> <span class="m">${x.c}</span></td><td>${fd(f.alta)||'<span class="m">—</span>'}</td><td class="l">${esc(f.ocup||'')}</td><td>${f.tel?'<span class="pl g">sí</span>':'<span class="pl">no</span>'}</td><td>${uc?fd(uc):'<span class="m">—</span>'}</td><td>${r.t.hecho?`<span class="pl g">${fd(r.t.hecho)}</span>`:'<span class="m">—</span>'}</td><td><button class="btnl sm wa" data-c="${x.c}" data-t="rea">WhatsApp</button></td></tr>`};
+  $('#ttbl').innerHTML=F.length?`<div class="tw" style="max-height:62vh"><table><thead><tr>${H}</tr></thead><tbody>${F.map(row).join('')}</tbody></table></div><p class="lead" style="margin-top:8px">${nf(F.length)} clientes · ${an?'Tildá cuando mandaste el informe. "Informe" muestra la fecha en que lo generaste.':'Tildá cuando lo contactaste. Al abrir WhatsApp desde acá se tilda solo.'}</p>`:`<div class="empty">${tFil==='pend'?'No quedan pendientes. ✓':'No hay clientes para mostrar.'}</div>`;
+  const T=$('#ttbl');
+  T.querySelectorAll('.tck input').forEach(i=>{i.onclick=e=>e.stopPropagation();i.onchange=async()=>{await marcar(an?TK_A:TK_R,i.dataset.c,an?'env':'hecho',i.checked?hoy():null);vTar()}});
+  T.querySelectorAll('.tck').forEach(l=>l.onclick=e=>e.stopPropagation());
+  T.querySelectorAll('.tinf').forEach(b=>b.onclick=e=>{e.stopPropagation();editorInforme(b.dataset.c)});
+  T.querySelectorAll('tr[data-c]').forEach(r=>r.onclick=()=>ficha(r.dataset.c));
+  wireWa(T);
+}
 
 function cat(t){if(t==='$'||t==='u$s')return'Liquidez';if(FCI.has(t))return'FCI';return'Título'}
 
@@ -917,6 +971,7 @@ function parseClientes(d){
     if(!r)continue;
     const o={nom:txt(g(r,'nom')),dni:txt(g(r,'dni')),tel:txt(g(r,'tel')),email:limpiaMail(txt(g(r,'email'))),ocup:txt(g(r,'ocup')),alta:fecha(g(r,'alta')),estado:txt(g(r,'estado'))||'Activa',perfil:txt(g(r,'perfil')),notas:[]};
     const nt=txt(g(r,'ok'));if(nt)o.notas.push({f:hoy(),t:nt});
+    if(o.alta&&!/^\d{4}-\d{2}-\d{2}/.test(o.alta)){o.notas.push({f:hoy(),t:o.alta});o.alta=''}
     const c=comN(g(r,'c'));
     if(c){o.c=c;cli.push(o)}else if(o.nom||o.dni||o.email||o.tel)pend.push(o);
   }
