@@ -364,11 +364,11 @@ async function bajarJ(u){const r=await fetch(u,{cache:'no-store'});if(!r.ok)thro
 async function cargarMk(force){
   if(mkBusy)return;
   if(!MK){try{MK=await iget('mkt')}catch(_){}}
-  if(MK&&MK.v===5&&!force&&Date.now()-MK.t<6*3600e3)return;
+  if(MK&&MK.v===6&&!force&&Date.now()-MK.t<6*3600e3)return;
   mkBusy=true;mkErr='';if(vista==='pan')vPan();
   try{
     const[ix,on,fl,ma,em,et,se,hi,pmj]=await Promise.all([bajarJ(RFU+'indice.json'),bajarJ(RFU+'ons.json'),bajarJ(RFU+'flujos.json'),bajarJ(RFU+'macro.json'),bajarJ(RVU+'empresas.json'),bajarJ(RVU+'etfs.json'),bajarJ(RVU+'series.json'),bajarJ(RFU+'historial.json').catch(()=>null),bajarJ(RVU+'precios_mensuales.json').catch(()=>null)]);
-    const m={v:5,pm:null,hist:{},hk:{},fa:{},mo:{},t:Date.now(),onm:{},sob:[],fl:{},emp:{},etf:{},ser:{},nm:{}};
+    const m={v:6,pm:null,hist:{},hk:{},fa:{},mo:{},t:Date.now(),onm:{},sob:[],fl:{},emp:{},etf:{},ser:{},nm:{}};
     m.idx=serie(ix.ons).map(r=>[r[0],+r[1]]);m.sidx=serie(ix.soberanos).map(r=>[r[0],+r[1]]);
     m.cer=serie(ma.cer).map(r=>[r[0],+r[1]]);m.mep=serie(ma.dolar_mep).map(r=>[r[0],+r[1]]);
     m.fRF=(ix.actualizado&&ix.actualizado.precios)||(m.idx.length?m.idx[m.idx.length-1][0]:'');
@@ -377,11 +377,12 @@ async function cargarMk(force){
     const flOf=ts=>{for(const t of ts)if(flk[t])return t;for(const t of ts){const b=t.replace(/[DC]$/,'');if(flk[b])return b;if(flk[b+'D'])return b+'D'}return null};
     for(const it of on.ons||[]){const ts=tks(it);const k=flOf(ts)||ts[0];for(const t of ts){m.onm[t]=k;if(it.emisor)m.nm[t]=it.emisor}}
     if(pmj&&pmj.fechas&&pmj.precios){m.pm={f:pmj.fechas,p:{}};for(const k in pmj.precios)m.pm.p[k.toUpperCase()]=pmj.precios[k];m.pm.a={};for(const k in pmj.precios_ajustados||{})m.pm.a[k.toUpperCase()]=pmj.precios_ajustados[k];m.pm.cr=(pmj.cambios_ratio||[]).map(z=>[String(z.ticker||'').toUpperCase(),z.fecha])}
-    const hs=(hi&&hi.series)||{};for(const it of on.ons||[]){const ts=tks(it),hk=ts.find(x=>hs[x]);if(!hk)continue;if(!m.hist[hk])m.hist[hk]=hs[hk].filter(r=>r[0]>='2024-01-01');for(const t of ts)m.hk[t]=hk}
+    const hs=(hi&&hi.series)||{};for(const it of on.soberanos||[]){const ts=tks(it),hk=ts.find(x=>hs[x]);if(!hk)continue;if(!m.hist[hk])m.hist[hk]=hs[hk].filter(r=>r[0]>='2024-01-01');for(const t of ts)m.hk[t]=hk}
+    for(const it of on.ons||[]){const ts=tks(it),hk=ts.find(x=>hs[x]);if(!hk)continue;if(!m.hist[hk])m.hist[hk]=hs[hk].filter(r=>r[0]>='2024-01-01');for(const t of ts)m.hk[t]=hk}
     for(const it of on.soberanos||[]){const ts=tks(it);const k=flOf(ts);for(const t of ts){m.sob.push(t);if(k)m.onm[t]=k}}
     for(const k in flk){const pg=flk[k].pagos||[];m.fl[k]=pg.filter(p=>p.cupon>0).map(p=>[p.fecha,+p.cupon]);m.fa[k]=pg.filter(p=>p.cupon>0||p.amortizacion>0).map(p=>[p.fecha,+p.cupon||0,+p.amortizacion||0]);m.mo[k]=flk[k].moneda_pago||''}
     for(const e of em.empresas||[]){const t=(e.ticker_byma||e.byma||'').toUpperCase();if(t){m.emp[t]=e.grupo==='tecnologia'?'tec':'acc';if(e.nombre)m.nm[t]=e.nombre}}
-    for(const e of et.etfs||[]){const t=(e.ticker_byma||'').toUpperCase();if(t){m.etf[t]={b:e.benchmark,us:(e.ticker_us||t).toUpperCase(),g:e.grupo};if(e.nombre)m.nm[t]=e.nombre}}
+    for(const e of et.etfs||[]){const t=(e.ticker_byma||'').toUpperCase();if(t){m.etf[t]={b:e.benchmark,us:(e.ticker_us||t).toUpperCase(),g:e.grupo,rn:+e.ratio_num||0};if(e.nombre)m.nm[t]=e.nombre}}
     m.fechas=se.fechas||[];m.canje=se.canje||[];m.fRV=m.fechas.length?m.fechas[m.fechas.length-1]:'';
     for(const k in se.series||{})m.ser[k.toUpperCase()]=se.series[k].usd||[];
     MK=m;await iput('mkt',m);calcV=-1;
@@ -571,16 +572,16 @@ function evolucion(x,lt,mv,ini,fin,refOf){
   const incE=[];for(const m of mv){const t=String(m.tk||'').toUpperCase();if(t&&/cup[oó]n|dividendo|renta|amortiz/i.test(m.tp+' '+m.ds)&&!(m.q>0))incE.push({f:m.f,k:lt.key(t),u:usdMov(m)})}
   const keys=new Set([...Object.keys(qNow),...ev.map(e=>e.k)]);
   const qAt=(k,d)=>(qNow[k]||0)-ev.filter(e=>e.k===k&&e.f>d).reduce((a,e)=>a+e.dq,0);
-  const pxv=(k,q,d)=>{const t=tOf[k];if(!t||!(q>0))return q>0?null:0;const h=costoHist(t,q,d);if(h)return h;const pm=precioMes(t,d);if(pm!=null){const fx=enFecha(MK.mep,d);return fx?q*pm/fx:null}if(d===fin&&aNow[k]!=null)return aNow[k];return null};
-  let ic=100,ir=100,cov=0,tot=0;const S=[[ini,100,100]];
+  const pxv=(k,q,d)=>{const t=tOf[k];if(!t||!(q>0))return q>0?null:0;const h=costoHist(t,q,d);if(h)return h;const pm=precioMes(t,d);if(pm!=null){const fx=enFecha(MK.mep,d);return fx?q*pm/fx:null}const e=MK.etf[t];if(e&&e.rn){const z=serAt(e.us,d);if(z)return q*z.u/e.rn*(1+(z.c||0))}if(d===fin&&aNow[k]!=null)return aNow[k];return null};
+  let ic=100,ir=100,cov=0,tot=0;for(const k in aNow){const t=tOf[k],g=t&&rgrp(t);if(!g||g==='fci'||g==='ars'||!(aNow[k]>0))continue;tot+=aNow[k];const q=qNow[k];if(costoHist(t,q,fin)||precioMes(t,fin)!=null||(MK.etf[t]&&MK.etf[t].rn&&serAt(MK.etf[t].us,fin)))cov+=aNow[k]}if(!tot||cov/tot<0.75)return null;const S=[[ini,100,100]];
   for(let i=1;i<pts.length;i++){const d0=pts[i-1],d1=pts[i];let W=0,Gc=0,Gr=0;
-    for(const k of keys){const t=tOf[k];if(!t)continue;const g=rgrp(t);if(!g||g==='fci')continue;
-      const q0=qAt(k,d0),q1=qAt(k,d1);if(!(q0>0))continue;const v0=pxv(k,q0,d0);tot+=1;if(v0==null||!(v0>0))continue;const v1=q1>0?pxv(k,q1,d1):0;if(v1==null)continue;cov+=1;
+    for(const k of keys){const t=tOf[k];if(!t)continue;const g=rgrp(t);if(!g||g==='fci'||g==='ars')continue;
+      const q0=qAt(k,d0),q1=qAt(k,d1);if(!(q0>0))continue;const v0=pxv(k,q0,d0);if(v0==null||!(v0>0))continue;const v1=q1>0?pxv(k,q1,d1):0;if(v1==null)continue;
       const F=ev.filter(e=>e.k===k&&e.f>d0&&e.f<=d1).reduce((a,e)=>a+e.u,0),I=incE.filter(e=>e.k===k&&e.f>d0&&e.f<=d1).reduce((a,e)=>a+e.u,0);
       const den=v0+Math.max(0,F)/2,r=(v1-v0-F+I)/den;const rf=refOf(t,g);const rr=rf==='neutral'||propio(t,rf)?r:refRet(rf,d0,d1,r);
       W+=den;Gc+=den*r;Gr+=den*rr}
     if(W>0){if(Math.abs(Gc/W)>0.4||Math.abs(Gr/W)>0.4)return null;ic*=1+Gc/W;ir*=1+Gr/W}S.push([d1,ic,ir])}
-  return tot&&cov/tot>=0.8?S:null;
+  return S;
 }
 function calcInforme(c,opt){
   const L=LL(),x=filas().find(y=>y.c===c);if(!L||!x)return null;
@@ -734,13 +735,13 @@ h1{font-weight:700;font-size:21pt;color:${NAVY};margin:0 0 2mm;letter-spacing:-.
 .f2 .body{font-size:8.7pt;line-height:1.45}.f2 .ctx b{font-size:14pt}.f2 .ctx div{padding:2mm 2mm 2mm 0}.f2 .kcol b{font-size:11.5pt}.f2 .big b{font-size:28pt}.f2 .cbars{height:12mm}.f2 .sub2{margin:3mm 0 1.6mm}.f2 h1{font-size:18pt}.f2 .answer{padding:3mm 5mm}.f2 .ans{font-size:12pt}.f2 .syn li{font-size:8.3pt;margin:.6mm 0}
 .f3 .body{font-size:8.3pt;line-height:1.4}.f3 .incr b{font-size:18pt}.f3 .q h2{font-size:12pt}.f3 .rgl small{display:none}.f3 .gt td small{font-size:6.6pt}.f3 .srcl{font-size:6.2pt}
 .tools{position:fixed;top:10px;right:14px;display:flex;gap:8px;z-index:9}.tools button{font:600 12px 'InterR',sans-serif;padding:9px 14px;border:0;background:#1b2a4a;color:#fff;cursor:pointer;border-radius:3px}
-.plu{display:block;font-size:8pt;font-weight:700;margin-top:.6mm}.evo{margin:1mm 0 3mm}.evo svg{display:block;width:100%;height:34mm}.evl{display:flex;gap:6mm;font-size:7.4pt;color:#5f6670;margin-top:1mm}.evl i{display:inline-block;width:5mm;height:.8mm;vertical-align:middle;margin-right:1.6mm}.dense .evo svg{height:28mm}.f2 .evo svg{height:26mm}.f4 .evow{display:none}
+.plu{display:block;font-size:8pt;font-weight:700;margin-top:.6mm}.evo{margin:1mm 0 3mm}.evo svg{display:block;width:100%;height:34mm}.evl{display:flex;gap:6mm;font-size:7.4pt;color:#5f6670;margin-top:1mm}.evl i{display:inline-block;width:5mm;height:.8mm;vertical-align:middle;margin-right:1.6mm}.dense .evo svg{height:28mm}.f2 .evo svg{height:26mm}.f4 .evow{display:none}.f5 .gt td small{display:none}.f5 .rgl{display:none}.f5 .q{margin:2.6mm 0 1.4mm}.f5 .bl{margin:0}.f5 .gt td{padding:1.1mm 0}.f6 .body{font-size:7.9pt;line-height:1.35;margin-bottom:1.4mm}.f6 .syn{padding:2.6mm 4mm;margin-top:2.5mm}.f6 .syn li{font-size:7.8pt;margin:.3mm 0}.f6 .answer{padding:2.2mm 4mm;margin-bottom:2mm}.f6 .plu{display:inline;margin-left:2mm}
 .dense .gt td{padding:1.5mm 0}.dense .q{margin:4mm 0 2mm}.dense .answer{padding:3mm 5mm;margin-bottom:3mm}.dense .ans{font-size:12.5pt}.dense .duo b{font-size:16pt}.dense .syn{margin-top:3.5mm;padding:3.5mm 5mm}.dense .syn li{font-size:8.4pt;margin:.8mm 0}.dense .body{font-size:9pt;line-height:1.55}.dense .rgl{gap:2mm}.dense .rgl small{display:none}.dense .rgl div{font-size:7.6pt}
 @media screen{html,body{background:#d9dde3}body{padding:8mm 0}.pg{margin:0 auto 8mm;box-shadow:0 1mm 6mm rgba(0,0,0,.18)}}
 @media print{.tools{display:none}}`;
   const dense=comp.length>=5||G.length>=8;
   const body=pages.map((p,i)=>`<div class="pg${dense?' dense':''}"><div class="band"><div><b>REVISIÓN DE CARTERA</b><small>${fl}</small></div><div class="r">Informe al cliente</div></div>${p}<div class="foot"><span>Revisión de cartera · ${fd(I.fin)}. Información general, no constituye una recomendación personalizada. Los rendimientos pasados no garantizan resultados futuros.</span><b>${i+1} / ${pages.length}</b></div></div>`).join('');
-  return`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Revisión de cartera · ${esc(o.nombre)}</title><style>${FONTS_R}${css}</style></head><body><div class="tools"><button onclick="window.print()">Guardar PDF</button></div>${body}<script>(function(){var mm=96/25.4;function over(pg){var f=pg.querySelector('.foot'),lim=f.getBoundingClientRect().top-2*mm,mx=0;[].forEach.call(pg.children,function(e){if(e!==f&&!e.classList.contains('band')){var b=e.getBoundingClientRect().bottom;if(b>mx)mx=b}});return mx>lim}function go(){[].forEach.call(document.querySelectorAll('.pg'),function(pg){var k=['f1','f2','f3','f4'];for(var i=0;i<k.length&&over(pg);i++)pg.classList.add(k[i])})}if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go);else window.onload=go})();<\/script></body></html>`;
+  return`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Revisión de cartera · ${esc(o.nombre)}</title><style>${FONTS_R}${css}</style></head><body><div class="tools"><button onclick="window.print()">Guardar PDF</button></div>${body}<script>(function(){var mm=96/25.4;function over(pg){var f=pg.querySelector('.foot'),lim=f.getBoundingClientRect().top-2*mm,mx=0;[].forEach.call(pg.children,function(e){if(e!==f&&!e.classList.contains('band')){var b=e.getBoundingClientRect().bottom;if(b>mx)mx=b}});return mx>lim}function go(){[].forEach.call(document.querySelectorAll('.pg'),function(pg){var k=['f1','f2','f3','f4','f5','f6'];for(var i=0;i<k.length&&over(pg);i++)pg.classList.add(k[i])})}if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go);else window.onload=go})();<\/script></body></html>`;
 }
 async function editorInforme(c,desde){
   const L=LL(),x=filas().find(y=>y.c===c);
