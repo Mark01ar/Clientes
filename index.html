@@ -564,25 +564,6 @@ function precioIni(t,q,desde){
   const a=asset912(t);if(!a)return null;const sr=P912[a+'/'+t];if(!sr||!sr.length||sr[0][0]>d1)return null;
   const px=enFecha(sr,d1),fx=enFecha(MK.mep,d1);if(!px||!fx)return null;return q*px/(a==='bonds'?100:1)/fx;
 }
-function evolucion(x,lt,mv,ini,fin,refOf){
-  if(!MK||!MK.pm||!ini||ini>=fin)return null;
-  const D_=MK.pm.f.filter(d=>d>ini&&d<fin);const pts=[ini,...D_,fin];if(pts.length<3)return null;
-  const qNow={},tOf={},aNow={};for(const p of x.ps){const T=String(p.t).toUpperCase();const k=lt.key(T);qNow[k]=(qNow[k]||0)+(p.q||0);aNow[k]=(aNow[k]||0)+(p.a||0);tOf[k]=T}
-  const ev=[];for(const b of lt.ev){if(b.mv){ev.push({f:b.f,k:lt.key(b.mv),dq:-b.q,u:0});ev.push({f:b.f,k:lt.key(b.t),dq:b.q,u:0})}else ev.push({f:b.f,k:lt.key(b.t),dq:b.q,u:b.rs?0:-b.usd});tOf[lt.key(b.t)]=tOf[lt.key(b.t)]||b.t}
-  const incE=[];for(const m of mv){const t=String(m.tk||'').toUpperCase();if(t&&/cup[oó]n|dividendo|renta|amortiz/i.test(m.tp+' '+m.ds)&&!(m.q>0))incE.push({f:m.f,k:lt.key(t),u:usdMov(m)})}
-  const keys=new Set([...Object.keys(qNow),...ev.map(e=>e.k)]);
-  const qAt=(k,d)=>(qNow[k]||0)-ev.filter(e=>e.k===k&&e.f>d).reduce((a,e)=>a+e.dq,0);
-  const pxv=(k,q,d)=>{const t=tOf[k];if(!t||!(q>0))return q>0?null:0;const h=costoHist(t,q,d);if(h)return h;const pm=precioMes(t,d);if(pm!=null){const fx=enFecha(MK.mep,d);return fx?q*pm/fx:null}const e=MK.etf[t];if(e&&e.rn){const z=serAt(e.us,d);if(z)return q*z.u/e.rn*(1+(z.c||0))}if(d===fin&&aNow[k]!=null)return aNow[k];return null};
-  let ic=100,ir=100,cov=0,tot=0;for(const k in aNow){const t=tOf[k],g=t&&rgrp(t);if(!g||g==='fci'||g==='ars'||!(aNow[k]>0))continue;tot+=aNow[k];const q=qNow[k];if(costoHist(t,q,fin)||precioMes(t,fin)!=null||(MK.etf[t]&&MK.etf[t].rn&&serAt(MK.etf[t].us,fin)))cov+=aNow[k]}if(!tot||cov/tot<0.75)return null;const S=[[ini,100,100]];
-  for(let i=1;i<pts.length;i++){const d0=pts[i-1],d1=pts[i];let W=0,Gc=0,Gr=0;
-    for(const k of keys){const t=tOf[k];if(!t)continue;const g=rgrp(t);if(!g||g==='fci'||g==='ars')continue;
-      const q0=qAt(k,d0),q1=qAt(k,d1);if(!(q0>0))continue;const v0=pxv(k,q0,d0);if(v0==null||!(v0>0))continue;const v1=q1>0?pxv(k,q1,d1):0;if(v1==null)continue;
-      const F=ev.filter(e=>e.k===k&&e.f>d0&&e.f<=d1).reduce((a,e)=>a+e.u,0),I=incE.filter(e=>e.k===k&&e.f>d0&&e.f<=d1).reduce((a,e)=>a+e.u,0);
-      const den=v0+Math.max(0,F)/2,r=(v1-v0-F+I)/den;const rf=refOf(t,g);const rr=rf==='neutral'||propio(t,rf)?r:refRet(rf,d0,d1,r);
-      W+=den;Gc+=den*r;Gr+=den*rr}
-    if(W>0){if(Math.abs(Gc/W)>0.4||Math.abs(Gr/W)>0.4)return null;ic*=1+Gc/W;ir*=1+Gr/W}S.push([d1,ic,ir])}
-  return S;
-}
 function calcInforme(c,opt){
   const L=LL(),x=filas().find(y=>y.c===c);if(!L||!x)return null;
   const desde=opt&&opt.desde||null,sinP=[];FMON={};for(const m of D.movs[c]||[])if(/liquidaci[oó]n de (suscripci|rescate)/i.test(m.ds||'')&&m.tk)FMON[String(m.tk).toUpperCase().replace(/\s+/g,'')]=esPesos(m)?'ARS':'USD';
@@ -637,22 +618,13 @@ function calcInforme(c,opt){
   const ctx=[];
   if(first){const a=refRet('QQQ',first,fin,null),b=refRet('SPY',first,fin,null),o=refRet('on',first,fin,null),m=enFecha(MK.mep,fin)/enFecha(MK.mep,first)-1,i=enFecha(MK.cer,fin)/enFecha(MK.cer,first)-1;
     if(a!=null)ctx.push(['Nasdaq 100',a,'Tecnológicas de EE.UU.']);if(b!=null)ctx.push(['S&amp;P 500',b,'Las 500 mayores empresas de EE.UU.']);if(o!=null)ctx.push(['ONs argentinas',o,'Índice de ONs, con cupones']);if(isFinite(m))ctx.push(['Dólar MEP',m,'Frente al peso']);if(isFinite(i))ctx.push(['Inflación',i,'Variación del CER'])}
-  const EVO=evolucion(x,lt,mv,desde||first,fin,(t,g)=>RG[g][3]);
-  return{x,fin,PES,EVO,first:desde||first,desde,sinP,VINI:(lt.iniR||[]).reduce((a,z)=>a+z.usd,0),G:out,VIH,fixN,NC:lt.closed.filter(c=>rgrp(c.t)).length,VI,VA,COB,R,RM,DIF:R!=null&&RM!=null?R-RM:null,cash,rentas,pend,ctx,sinMov:!mv.length,sinBase:[...new Set(lt.sinBase)]};
+  return{x,fin,PES,first:desde||first,desde,sinP,VINI:(lt.iniR||[]).reduce((a,z)=>a+z.usd,0),G:out,VIH,fixN,NC:lt.closed.filter(c=>rgrp(c.t)).length,VI,VA,COB,R,RM,DIF:R!=null&&RM!=null?R-RM:null,cash,rentas,pend,ctx,sinMov:!mv.length,sinBase:[...new Set(lt.sinBase)]};
 }
 const fmtN=(v,d=0)=>Math.abs(v).toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const rp=(v,d=1)=>v==null||!isFinite(v)?'—':(v>0.0005?'+':v<-0.0005?'−':'')+fmtN(v*100,d)+'%';
 const rus=(v,s)=>(s?(v>0?'+':v<0?'−':''):(v<0?'−':''))+'US$ '+fmtN(v);
 const rcol=v=>v>0.0005?'#1e7a4f':v<-0.0005?'#b3261e':'#5f6670';
 function fLarga(f){const d=new Date(f+'T12:00:00Z');return d.getUTCDate()+' de '+MESES[d.getUTCMonth()]+' de '+d.getUTCFullYear()}
-function evoSvg(S,PS){
-  if(!S||PS)return'';const W=600,H=120,pl=34,pr=8,pt=8,pb=18;const ys=S.flatMap(z=>[z[1],z[2]]);let mn=Math.min(100,...ys),mx=Math.max(100,...ys);const pad=(mx-mn)*0.12||1;mn-=pad;mx+=pad;
-  const X=i=>pl+(W-pl-pr)*i/(S.length-1),Y=v=>pt+(H-pt-pb)*(1-(v-mn)/(mx-mn));
-  const line=j=>S.map((z,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(z[j]).toFixed(1)).join(' ');
-  const tk=[];const st=(mx-mn)/3;for(let i=0;i<=3;i++){const v=mn+st*i;tk.push(`<line x1="${pl}" x2="${W-pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#e6e9ee" stroke-width="1"/><text x="${pl-4}" y="${(Y(v)+3).toFixed(1)}" font-size="9" fill="#8a919b" text-anchor="end">${(v-100>=0?'+':'')+(v-100).toFixed(0)}%</text>`)}
-  const lab=S.map((z,i)=>i===0||i===S.length-1||S.length<=8||i%2===0?`<text x="${X(i).toFixed(1)}" y="${H-4}" font-size="9" fill="#8a919b" text-anchor="middle">${MESES[+z[0].slice(5,7)-1].slice(0,3)}${i===0||i===S.length-1?' '+z[0].slice(2,4):''}</text>`:'').join('');
-  return`<div class="evow"><div class="sub2" style="margin-top:2mm">Evolución mes a mes · aproximada</div><div class="evo"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${tk.join('')}<line x1="${pl}" x2="${W-pr}" y1="${Y(100).toFixed(1)}" y2="${Y(100).toFixed(1)}" stroke="#b7c0cc" stroke-width="1" stroke-dasharray="3 3"/><path d="${line(2)}" fill="none" stroke="#b7c0cc" stroke-width="2"/><path d="${line(1)}" fill="none" stroke="#1b2a4a" stroke-width="2.4"/>${lab}</svg><div class="evl"><span><i style="background:#1b2a4a"></i>Su cartera</span><span><i style="background:#b7c0cc"></i>Referencia de igual riesgo</span></div></div></div>`;
-}
 function htmlInforme(I0,o){
   const PS=I0.PES,I=PS?{...I0,R:PS.r,RM:PS.mx,DIF:PS.r-PS.mx}:I0;const rar=v=>(v<0?'−':v>0?'+':'')+'$ '+fmtN(v);
   const NAVY='#1b2a4a',GOLD='#2c4a7c',MUT='#5f6670',LINE='#d9dde3',GRN='#1e7a4f';
@@ -693,7 +665,7 @@ ${ctxh}<div class="srcl">Variaciones desde ${fdesde} hasta el ${fLarga(I.fin)}, 
 ${refbar}</div>
 ${q('04',PS?'¿Mis inversiones le ganaron a la inflación?':'¿Mis inversiones le ganaron al mercado?')}
 <div class="answer"><div class="ans">${gana?`<span>Sí.</span> ${PS?'Las inversiones rindieron':'La cartera superó a su referencia de igual riesgo por'} <b>${fmtN(I.DIF*100,1)} puntos</b>${PS?' más que la inflación.':'.'}`:`<span class="no">No en este período.</span> ${PS?'Las inversiones quedaron':'La cartera quedó'} <b class="no">${fmtN(-I.DIF*100,1)} puntos</b> por debajo ${PS?'de la inflación.':'de su referencia de igual riesgo.'}`}</div><div class="duo"><div><span>Su cartera</span><b style="color:${rcol(I.R)}">${rp(I.R)}</b></div><div class="vs">vs.</div><div><span>${PS?'Inflación':'Referencia de igual riesgo'}</span><b style="color:${rcol(I.RM)}">${rp(I.RM)}</b></div></div></div>
-${evoSvg(I0.EVO,PS)}<table class="gt"><tr><th>Grupo</th><th>Resultado frente a su índice</th><th></th></tr>${rows}</table>
+<table class="gt"><tr><th>Grupo</th><th>Resultado frente a su índice</th><th></th></tr>${rows}</table>
 ${G.some(g=>g.neutral)?`<p class="body sm">${G.filter(g=>g.neutral).map(g=>g.n).join(', ')} no tienen un índice comparable y cuentan en la referencia con su propio resultado.</p>`:''}
 <div class="syn"><div class="sub2" style="margin-top:0">En síntesis</div><ul>${syn.map(s=>`<li>${s}</li>`).join('')}</ul></div>
 <div class="srcl">Fuentes: listado de la cuenta al ${fd(I.fin)} y movimientos. Referencias: S&amp;P 500 y Nasdaq 100 valuados en dólares MEP con el canje; índice de ONs y de bonos soberanos del analizador propio (retorno total en dólar MEP) al ${fd(MK.fRF)}; renta fija en pesos contra la inflación medida por el CER. La referencia paga las mismas comisiones (0,5% por operación); un ETF que replica su índice se compara contra sí mismo. Comparación aproximada.</div>`;
