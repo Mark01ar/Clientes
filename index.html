@@ -139,9 +139,10 @@ footer{color:#6f7ba0;font-size:11px;margin-top:18px}
 <div class="brandrow"><h1><span class="logo"></span>MR <em>Clientes</em></h1><span class="sub">Base privada de clientes · cifrada en esta computadora</span></div>
 <div class="status"><span class="tx" id="stx"></span><span class="sp"></span><button class="btnl sm" id="bBk">Descargar respaldo</button><button class="btnl sm" id="bLock">Bloquear</button></div>
 <div id="ban"></div>
-<nav class="areas" id="nav"><button data-v="cli" class="on">Clientes</button><button data-v="car">Cargar datos</button><button data-v="res">Respaldo y seguridad</button></nav>
+<nav class="areas" id="nav"><button data-v="pan" class="on">Panel</button><button data-v="cli">Clientes</button><button data-v="car">Cargar datos</button><button data-v="res">Respaldo y seguridad</button></nav>
 </header>
-<section class="card" id="vcli"></section>
+<section class="card" id="vpan"></section>
+<section class="card hid" id="vcli"></section>
 <section class="card hid" id="vcar"></section>
 <section class="card hid" id="vres"></section>
 <footer>Los datos no salen de esta computadora. Se guardan cifrados (AES-256) y solo se abren con tu contraseña.</footer>
@@ -157,7 +158,7 @@ const enc=new TextEncoder(),dec=new TextDecoder();
 const ITER=600000,IDLE=20*60*1000;
 const FCI=new Set(['ACCLATAMA','BAHUSDA','BCACCA','BCAHA','BCMMA','BCMMUSDA','BCRDolarA','BCRFA','BCSUDA','CPRIVADOA','EQUITYSA','ESTRA1A','ESTRA3A','INSTITUA','LECAPSA','LONGPesosA','OPPORA','PER3A']);
 const PERFILES=['','Conservador','Moderado','Agresivo'];
-let K=null,SALT=null,D=null,PI=[],vista='cli',filtro='todos',busq='',sortK='aum',sortD=-1,idleT=null,cacheV=-1,cache=null,ver=0;
+let K=null,SALT=null,D=null,PI=[],vista='pan',filtro='todos',busq='',sortK='aum',sortD=-1,idleT=null,cacheV=-1,cache=null,ver=0;
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
@@ -222,8 +223,8 @@ async function abrir(){
   try{const s=ub64(v.salt),k=await derive(pw,s,v.iter||ITER);D=await unseal(v,k);K=k;SALT=s;entrar()}
   catch(e){$('#pgo').disabled=false;$('#pgo').textContent='Desbloquear';$('#perr').textContent='Contraseña incorrecta.';$('#p1').select()}
 }
-function entrar(){$('#lock').classList.add('hid');$('#app').classList.remove('hid');ver++;mostrar(vista);status();idle()}
-function bloquear(){K=null;D=null;SALT=null;PI=[];cache=null;lockScreen('abrir')}
+function entrar(){$('#lock').classList.add('hid');$('#app').classList.remove('hid');ver++;mostrar(vista);status();idle();cargarMk(false).then(()=>{if(vista==='pan')vPan()})}
+function bloquear(){K=null;D=null;SALT=null;PI=[];cache=null;calcC=null;lockScreen('abrir')}
 function idle(){clearTimeout(idleT);if(K)idleT=setTimeout(bloquear,IDLE)}
 ['mousemove','keydown','click','touchstart'].forEach(e=>document.addEventListener(e,idle,{passive:true}));
 
@@ -246,7 +247,7 @@ function status(){
   $('#ban').innerHTML=pend?`<div class="banner"><span>${r?'Pasaron '+dias+' días desde el último respaldo':'Todavía no hiciste ningún respaldo'} y hay ${D.meta.cambios} ${D.meta.cambios===1?'cambio':'cambios'} sin respaldar.</span><span class="sp"></span><button class="btnp sm" id="bBk2">Descargar respaldo</button></div>`:'';
   if(pend)$('#bBk2').onclick=respaldar;
 }
-function mostrar(v){vista=v;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));['cli','car','res'].forEach(x=>$('#v'+x).classList.toggle('hid',x!==v));({cli:vCli,car:vCar,res:vRes})[v]()}
+function mostrar(v){vista=v;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));['pan','cli','car','res'].forEach(x=>$('#v'+x).classList.toggle('hid',x!==v));({pan:vPan,cli:vCli,car:vCar,res:vRes})[v]()}
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)mostrar(b.dataset.v)};
 $('#bLock').onclick=bloquear;$('#bBk').onclick=respaldar;
 
@@ -294,7 +295,7 @@ function ficha(c,pi){
   const L=LL();
   const fld=(k,l,t='text')=>`<label><span>${l}</span><input type="${t}" data-k="${k}" value="${esc(f[k]??'')}"></label>`;
   $('#mbody').innerHTML=`<div class="mh"><b>${esc(f.nom||'Nuevo cliente')}</b><span class="tx">${c?'Comitente '+esc(c):''}</span>${x&&x.sinf?'<span class="pl w">sin ficha</span>':''}${p?'<span class="pl w">pendiente</span>':''}<span class="sp"></span><button class="btnl sm" id="mx">Cerrar</button></div>
-  ${x&&x.fondos?`<div class="minik"><div><b>${usd(x.aum)}</b><span>AUM al ${fd(L.f)}</span></div><div><b class="${cls(x.g)}">${usd(x.g)}</b><span>Resultado</span></div><div><b class="${cls(x.gp)}">${pct(x.gp)}</b><span>Resultado %</span></div><div><b>${ps.length}</b><span>Posiciones</span></div></div>`:''}
+  ${x&&x.fondos?`<div class="minik"><div><b>${usd(x.aum)}</b><span>AUM al ${fd(L.f)}</span></div><div><b class="${cls(x.g)}">${usd(x.g)}</b><span>Resultado según listado</span></div><div><b class="${cls(x.gp)}">${pct(x.gp)}</b><span>Resultado % según listado</span></div><div><b>${ps.length}</b><span>Posiciones</span></div></div>`:''}
   <h2>Datos del cliente</h2>
   <div class="fg">${fld('c','Comitente')}${fld('nom','Nombre')}${fld('dni','DNI / CUIT')}${fld('tel','Teléfono')}${fld('email','Email','email')}${fld('ocup','Ocupación')}${fld('alta','Fecha de alta','date')}
   <label><span>Estado</span><select data-k="estado">${['Activa','Sin cuenta conmigo','Inactiva','Cerrada'].concat(f.estado&&!['Activa','Sin cuenta conmigo','Inactiva','Cerrada'].includes(f.estado)?[f.estado]:[]).map(o=>`<option ${o===f.estado?'selected':''}>${esc(o)}</option>`).join('')}</select></label>
@@ -302,7 +303,8 @@ function ficha(c,pi){
   <h2>Notas <span>· ${f.notas.length}</span></h2>
   <div style="display:flex;gap:8px;align-items:flex-start"><textarea id="nt" rows="2" placeholder="Nueva nota (cómo prefiere que le hablen, qué charlaron, pendientes…)"></textarea><button class="btnl" id="nadd">Agregar</button></div>
   <div class="notas" id="nl"></div>
-  ${ps.length?`<h2>Cartera <span>· Listado de Cuentas al ${fd(L.f)}</span></h2><div class="tw" style="max-height:340px"><table class="nohov"><thead><tr><th>Ticker</th><th>Tipo</th><th class="n">Nominales</th><th class="n">PPC</th><th class="n">AUM US$</th><th class="n">Días</th><th class="n">Resultado US$</th><th class="n">%</th></tr></thead><tbody>${ps.map(q=>`<tr><td><b>${esc(q.t)}</b></td><td class="m">${cat(q.t)}</td><td class="n">${nf(q.q,q.q%1?2:0)}</td><td class="n">${nf(q.p,4)}</td><td class="n">${nf(q.a)}</td><td class="n">${q.d??'—'}</td><td class="n ${cls(q.g)}">${nf(q.g)}</td><td class="n ${cls(q.gp)}">${q.gp===-1?'—':pct(q.gp)}</td></tr>`).join('')}</tbody></table></div>`:''}
+  ${x&&x.fondos?bloqueRiesgo(x):''}
+  ${ps.length?`<h2>Cartera <span>· Listado de Cuentas al ${fd(L.f)}</span></h2><div class="tw" style="max-height:340px"><table class="nohov"><thead><tr><th>Ticker</th><th>Tipo</th><th class="n">Nominales</th><th class="n">PPC</th><th class="n">AUM US$</th><th class="n">Días</th><th class="n">Resultado US$</th><th class="n">%</th></tr></thead><tbody>${ps.map(q=>`<tr><td><b>${esc(q.t)}</b></td><td class="m">${GR[clasif(q.t).g][0]}</td><td class="n">${nf(q.q,q.q%1?2:0)}</td><td class="n">${nf(q.p,4)}</td><td class="n">${nf(q.a)}</td><td class="n">${q.d??'—'}</td><td class="n ${cls(q.g)}">${nf(q.g)}</td><td class="n ${cls(q.gp)}">${q.gp===-1?'—':pct(q.gp)}</td></tr>`).join('')}</tbody></table></div>`:''}
   ${c?`<h2>Movimientos <span>· ${mv.length?mv.length+' registros, del '+fd(mv[mv.length-1].f)+' al '+fd(mv[0].f):'sin cargar'}</span></h2>${mv.length?`<div class="tw" style="max-height:340px"><table class="nohov"><thead><tr><th>Fecha</th><th>Tipo</th><th>Descripción</th><th>Ticker</th><th class="n">Cantidad</th><th class="n">Precio</th><th>Moneda</th><th class="n">Importe</th></tr></thead><tbody>${mv.map(m=>`<tr><td>${fd(m.f)}</td><td class="m">${esc(m.tp)}</td><td class="l">${esc(m.ds)}</td><td><b>${esc(m.tk)}</b></td><td class="n">${m.q?nf(m.q,m.q%1?2:0):''}</td><td class="n">${m.p>0?nf(m.p,2):''}</td><td class="m">${esc(m.mo)}</td><td class="n ${cls(m.im)}">${nf(m.im,2)}</td></tr>`).join('')}</tbody></table></div><div class="row" style="margin-top:8px"><button class="btnd sm" id="mvdel">Borrar movimientos de este cliente</button></div>`:'<p class="lead">Subí el Excel de movimientos de este cliente en Cargar datos.</p>'}`:''}
   <div class="foot">${!nuevo?'<button class="btnd" id="fdel">Eliminar ficha</button>':''}${p?'<button class="btnd" id="pdel">Descartar pendiente</button>':''}<span class="sp"></span><button class="btnl" id="fcan">Cancelar</button><button class="btnp" id="fok">${nuevo?'Crear ficha':'Guardar cambios'}</button></div>`;
   const pintarNotas=()=>{$('#nl').innerHTML=f.notas.length?f.notas.map((n,i)=>`<div class="nota"><span class="f">${fd(n.f)}</span><span class="t">${esc(n.t)}</span><button data-i="${i}" title="Borrar nota">×</button></div>`).join(''):'<span class="lead">Sin notas.</span>';$('#nl').querySelectorAll('button').forEach(b=>b.onclick=()=>{f.notas.splice(+b.dataset.i,1);pintarNotas()})};
@@ -320,13 +322,148 @@ function ficha(c,pi){
     f.c=nc;f.mod=new Date().toISOString();if(nuevo)f.creado=f.mod;
     if(c&&nc!==c&&D.clientes[c]){delete D.clientes[c];if(D.movs[c]){D.movs[nc]=D.movs[c];delete D.movs[c]}}
     D.clientes[nc]=f;if(p)D.pend.splice(pi,1);
-    await guardar();cerrar();vCli();toast(nuevo?'Ficha creada':'Cambios guardados');
+    await guardar();cerrar();(vista==='pan'?vPan:vCli)();toast(nuevo?'Ficha creada':'Cambios guardados');
   };
   if($('#fdel'))$('#fdel').onclick=async()=>{if($('#fdel').dataset.ok!=='1'){$('#fdel').dataset.ok='1';$('#fdel').textContent='¿Seguro? Clic para confirmar';return}delete D.clientes[c];await guardar();cerrar();vCli();toast('Ficha eliminada')};
   if($('#pdel'))$('#pdel').onclick=async()=>{D.pend.splice(pi,1);await guardar();cerrar();vCli();toast('Pendiente descartado')};
   if($('#mvdel'))$('#mvdel').onclick=async()=>{if($('#mvdel').dataset.ok!=='1'){$('#mvdel').dataset.ok='1';$('#mvdel').textContent='¿Seguro? Clic para confirmar';return}delete D.movs[c];await guardar();ficha(c)};
   $('#mod').classList.add('on');$('#mod').scrollTop=0;
 }
+const RFU='https://mark01ar.github.io/RF/data/',RVU='https://mark01ar.github.io/RV/data/';
+const GR={on:['Renta fija USD (ONs)','#4f9cf9'],sob:['Soberanos USD','#8b9cff'],ars:['Renta fija en pesos','#2dd4bf'],acc:['Acciones EE.UU.','#e0b44c'],tec:['Tecnología','#f97316'],arg:['Acciones argentinas','#38bdf8'],etf:['ETFs','#a78bfa'],fci:['FCI','#94a3b8'],liq:['Liquidez','#5b6787'],otr:['Otros','#3f4a6b']};
+const GORD=['on','sob','ars','acc','tec','etf','arg','fci','liq','otr'];
+const ARG=new Set(['YPFD','PAMP','GGAL','BMA','BBAR','SUPV','CEPU','LOMA','TGSU2','TGNO4','TXAR','ALUA','CRES','EDN','COME','METR','VALO','BYMA','TRAN','MIRG','HARG','IRSA','CVH','TECO2','ECOG','BHIP','BPAT','CGPA2','CTIO','DGCU2','FERR','GBAN','INVJ','LEDE','LONG','MOLA','MOLI','MORI','OEST','RICH','SAMI','SEMI','AGRO','AUSO','BOLT','DOME','GAMI','GCLA','PATA','POLL','ROSE','CAPX','CADO','CARC','HAVA','INTR','DYCA','CELU','BRIO','BOLT']);
+const BENCH={spx:'SPY',ndx:'QQQ',em:'EEM',oro:'GLD',dow:'DIA',russell2000:'IWM'};
+const REFN={on:'Índice de ONs',infl:'Inflación en US$',SPY:'S&P 500',QQQ:'Nasdaq 100',EEM:'Emergentes (EEM)',GLD:'Oro',DIA:'Dow Jones',IWM:'Russell 2000',neutral:'Contra sí mismo'};
+let MK=null,mkErr='',mkBusy=false,pFil='todos',pBus='',pSort='aum',pDir=-1,calcV=-1,calcC=null;
+function serie(o){if(!o)return[];if(Array.isArray(o))return o;if(Array.isArray(o.serie))return o.serie;for(const k in o)if(Array.isArray(o[k])&&Array.isArray(o[k][0]))return o[k];return[]}
+function tks(it){const s=[];for(const k in it)if(/^ticker/.test(k)&&typeof it[k]==='string'&&it[k])s.push(it[k].trim().toUpperCase());return s}
+async function bajarJ(u){const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error(u.split('/').slice(-3).join('/')+' respondió '+r.status);return r.json()}
+async function cargarMk(force){
+  if(mkBusy)return;
+  if(!MK){try{MK=await iget('mkt')}catch(_){}}
+  if(MK&&!force&&Date.now()-MK.t<6*3600e3)return;
+  mkBusy=true;mkErr='';if(vista==='pan')vPan();
+  try{
+    const[ix,on,fl,ma,em,et,se]=await Promise.all([bajarJ(RFU+'indice.json'),bajarJ(RFU+'ons.json'),bajarJ(RFU+'flujos.json'),bajarJ(RFU+'macro.json'),bajarJ(RVU+'empresas.json'),bajarJ(RVU+'etfs.json'),bajarJ(RVU+'series.json')]);
+    const m={t:Date.now(),onm:{},sob:[],fl:{},emp:{},etf:{},ser:{}};
+    m.idx=serie(ix.ons).map(r=>[r[0],+r[1]]);
+    m.cer=serie(ma.cer).map(r=>[r[0],+r[1]]);m.mep=serie(ma.dolar_mep).map(r=>[r[0],+r[1]]);
+    m.fRF=(ix.actualizado&&ix.actualizado.precios)||(m.idx.length?m.idx[m.idx.length-1][0]:'');
+    m.fCER=m.cer.length?m.cer[m.cer.length-1][0]:'';
+    const flk=fl.flujos||{};
+    const flOf=ts=>{for(const t of ts)if(flk[t])return t;for(const t of ts){const b=t.replace(/[DC]$/,'');if(flk[b])return b;if(flk[b+'D'])return b+'D'}return null};
+    for(const it of on.ons||[]){const ts=tks(it);const k=flOf(ts)||ts[0];for(const t of ts)m.onm[t]=k}
+    for(const it of on.soberanos||[]){const ts=tks(it);const k=flOf(ts);for(const t of ts){m.sob.push(t);if(k)m.onm[t]=k}}
+    for(const k in flk){m.fl[k]=(flk[k].pagos||[]).filter(p=>p.cupon>0).map(p=>[p.fecha,+p.cupon])}
+    for(const e of em.empresas||[]){const t=(e.ticker_byma||e.byma||'').toUpperCase();if(t)m.emp[t]=e.grupo==='tecnologia'?'tec':'acc'}
+    for(const e of et.etfs||[]){const t=(e.ticker_byma||'').toUpperCase();if(t)m.etf[t]={b:e.benchmark,us:(e.ticker_us||t).toUpperCase(),g:e.grupo}}
+    m.fechas=se.fechas||[];m.canje=se.canje||[];m.fRV=m.fechas.length?m.fechas[m.fechas.length-1]:'';
+    for(const k in se.series||{})m.ser[k.toUpperCase()]=se.series[k].usd||[];
+    MK=m;await iput('mkt',m);calcV=-1;
+  }catch(e){mkErr=e.message||'No se pudieron leer los datos de RF y RV'}
+  mkBusy=false;if(vista==='pan')vPan();
+}
+function enFecha(s,d){if(!s.length)return null;let lo=0,hi=s.length-1;if(d<s[0][0])return s[0][1];if(d>=s[hi][0])return s[hi][1];while(lo<hi){const m=(lo+hi+1)>>1;if(s[m][0]<=d)lo=m;else hi=m-1}return s[lo][1]}
+function serAt(T,d){const f=MK.fechas,u=MK.ser[T];if(!u||!f.length)return null;let lo=0,hi=f.length-1;if(d<f[0])lo=0;else{while(lo<hi){const m=(lo+hi+1)>>1;if(f[m]<=d)lo=m;else hi=m-1}}for(let i=lo;i>=0;i--)if(u[i]!=null){const c=MK.canje[i];return{u:u[i],c:c==null?null:c}}for(let i=lo+1;i<u.length;i++)if(u[i]!=null)return{u:u[i],c:MK.canje[i]};return null}
+function menosDias(f,n){const d=new Date(f+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-n);return d.toISOString().slice(0,10)}
+const ARS=/^(S\d{2}[A-Z]\d|T\d{2}[A-Z]\d|X\d{2}[A-Z]\d|D\d{2}[A-Z]\d|TX[A-Z]{2}\d|TX\d{2}|TZX\w*|TZV\w*|TT[A-Z]\d+|DICP|PARP|CUAP|PR13|TY30P|TO26)$/;
+const SOB=/^((AL|GD|AE|AO|AN)\d{2}[DC]?|BP[OJYD]\w*)$/;
+function clasif(t){
+  t=String(t||'').toUpperCase().split('-')[0].replace(/\.[A-Z]$/,'');
+  if(t==='$'||/^U\$S/.test(t))return{g:'liq',r:'neutral'};
+  if(ARG.has(t))return{g:'arg',r:'neutral'};
+  if([...FCI].some(f=>f.toUpperCase()===t))return{g:'fci',r:'neutral'};
+  if(t==='BLATAM')return{g:'on',r:'on'};
+  if(MK&&MK.sob.includes(t)||SOB.test(t))return{g:'sob',r:'neutral',k:MK&&MK.onm[t]};
+  if(MK&&MK.onm[t])return{g:'on',r:'on',k:MK.onm[t]};
+  if(ARS.test(t))return{g:'ars',r:'infl'};
+  if(MK&&MK.etf[t]){const e=MK.etf[t],b=BENCH[e.b];return{g:'etf',r:b||(MK.ser[e.us]?e.us:'neutral')}}
+  if(MK&&MK.emp[t])return{g:MK.emp[t],r:MK.emp[t]==='tec'?'QQQ':'SPY'};
+  if(/^[A-Z0-9]{4}O$/.test(t))return{g:'on',r:'on'};
+  return{g:'otr',r:'neutral'};
+}
+function refRet(r,d0,d1,own){
+  if(!MK||r==='neutral')return own;
+  if(r==='on'){const a=enFecha(MK.idx,d0),b=enFecha(MK.idx,d1);return a&&b?b/a-1:own}
+  if(r==='infl'){const c0=enFecha(MK.cer,d0),c1=enFecha(MK.cer,d1),m0=enFecha(MK.mep,d0),m1=enFecha(MK.mep,d1);return c0&&c1&&m0&&m1?(c1/c0)*(m0/m1)-1:own}
+  const a=serAt(r,d0),b=serAt(r,d1);if(!a||!b)return own;
+  return(b.u/a.u)*((1+(b.c??0))/(1+(a.c??0)))-1;
+}
+function cupones(k,q,d0,d1){if(!MK||!k||!MK.fl[k]||!(q>0))return 0;let s=0;for(const[f,c]of MK.fl[k])if(f>d0&&f<=d1)s+=c;return s*q/100}
+function evaluar(ps,fL){
+  const G={};let ai=0,g=0,rf=0,cmp=0,a=0;
+  for(const p of ps){
+    if(!(p.a>=0.005||p.ai>0))continue;
+    const c=clasif(p.t),x=G[c.g]||(G[c.g]={a:0,ai:0,g:0,rf:0,refs:{}});
+    x.a+=p.a;a+=p.a;
+    if(!(p.ai>0))continue;
+    const d0=p.d!=null?menosDias(fL,p.d):null;
+    const cup=d0&&(c.g==='on'||c.g==='sob')?cupones(c.k,p.q,d0,fL):0;
+    const gg=(p.g||0)+cup,own=gg/p.ai;
+    const rr=d0?refRet(c.r,d0,fL,own):own;
+    const neu=!d0||c.r==='neutral'||rr===own;
+    x.ai+=p.ai;x.g+=gg;x.rf+=p.ai*rr;x.refs[neu?'neutral':c.r]=(x.refs[neu?'neutral':c.r]||0)+p.ai;
+    ai+=p.ai;g+=gg;rf+=p.ai*rr;if(!neu)cmp+=p.ai;
+  }
+  return{G,a,ai,g,ret:ai>0?g/ai:null,ref:ai>0?rf/ai:null,dif:ai>0?(g-rf)/ai:null,cmp:ai>0?cmp/ai:0};
+}
+function calcPanel(){
+  if(calcV===ver+':'+(MK?MK.t:0)&&calcC)return calcC;
+  const L=LL();if(!L){calcC=null;return null}
+  const F=filas().filter(x=>x.fondos).map(x=>({...x,ev:evaluar(x.ps,L.f)}));
+  const tot={a:0,ai:0,g:0,rf:0,G:{}};
+  for(const x of F){tot.a+=x.ev.a;tot.ai+=x.ev.ai;tot.g+=x.ev.g;tot.rf+=x.ev.ref*x.ev.ai||0;for(const k in x.ev.G)tot.G[k]=(tot.G[k]||0)+x.ev.G[k].a}
+  calcC={F,tot,L};calcV=ver+':'+(MK?MK.t:0);return calcC;
+}
+function barra(G,tot,h=8){return`<div style="display:flex;height:${h}px;width:100%;min-width:120px;background:var(--panel2)">${GORD.filter(k=>G[k]>0).map(k=>`<div title="${GR[k][0]} ${nf(G[k]/tot*100,0)}%" style="width:${G[k]/tot*100}%;background:${GR[k][1]}"></div>`).join('')}</div>`}
+const pts=v=>v==null||!isFinite(v)?'—':(v>0?'+':'')+nf(v*100,1)+' pts';
+function vPan(){
+  const el=$('#vpan'),C=calcPanel();
+  const mkLine=`<div class="controls" style="justify-content:space-between"><span class="sub" style="font-family:var(--mono);font-size:11.5px">${mkBusy?'Leyendo datos de RF y RV…':MK?`Mercado · ONs al ${fd(MK.fRF)} · ETFs y canje al ${fd(MK.fRV)} · CER al ${fd(MK.fCER)}`:'Sin datos de mercado'}${mkErr?` · <span style="color:#f08a94">${esc(mkErr)}</span>`:''}</span><button class="btnl sm" id="bMk" ${mkBusy?'disabled':''}>Actualizar datos de mercado</button></div>`;
+  if(!C){el.innerHTML=mkLine+'<div class="empty">Cargá el Listado de Cuentas en la pestaña Cargar datos para ver el panel.</div>';$('#bMk').onclick=()=>cargarMk(true);return}
+  const{F,tot,L}=C,gan=F.filter(x=>x.ev.dif!=null&&x.ev.cmp>=0.2),win=gan.filter(x=>x.ev.dif>0.0005).length;
+  const liq=(tot.G.liq||0)+(tot.G.fci||0);
+  const dif=tot.ai>0?(tot.g-tot.rf)/tot.ai:null;
+  el.innerHTML=`${mkLine}<div class="kpis">
+  <div class="kpi s"><b>${usd(tot.a)}</b><span>AUM de ${nf(F.length)} cuentas con fondos al ${fd(L.f)}</span></div>
+  <div class="kpi ${cls(tot.g)==='dn'?'':'e'}"><b class="${cls(tot.g/tot.ai)}">${pct(tot.ai>0?tot.g/tot.ai:null)}</b><span>Resultado total de las carteras</span></div>
+  <div class="kpi ${dif>0?'e':''}"><b class="${cls(dif)}">${pts(dif)}</b><span>Contra igual riesgo (referencia ${pct(tot.ai>0?tot.rf/tot.ai:null)})</span></div>
+  <div class="kpi e"><b>${gan.length?nf(win)+' de '+nf(gan.length):'—'}</b><span>Carteras que le ganan a su referencia</span></div>
+  <div class="kpi w"><b>${usd(liq)}</b><span>En liquidez y FCI (${nf(liq/tot.a*100,1)}% del total)</span></div></div>
+  <h2>Composición de todas las carteras</h2>${barra(tot.G,tot.a,14)}
+  <div style="display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 4px;font-size:12px;color:var(--mute)">${GORD.filter(k=>tot.G[k]>0).map(k=>`<span><i style="display:inline-block;width:9px;height:9px;background:${GR[k][1]};margin-right:5px"></i>${GR[k][0]} <b style="color:#fff;font-family:var(--mono)">${nf(tot.G[k]/tot.a*100,1)}%</b> <span style="font-family:var(--mono)">${usd(tot.G[k])}</span></span>`).join('')}</div>
+  <h2>Cartera por cliente <span>· resultado desde la compra de cada posición contra una referencia de igual riesgo</span></h2>
+  <div class="controls"><div class="seg" id="pseg">${[['todos','Todos'],['gana','Le ganan'],['pierde','No le ganan'],['liq','Mucha liquidez']].map(([k,t])=>`<button data-f="${k}" class="${pFil===k?'on':''}">${t}</button>`).join('')}</div><input type="search" id="pq" placeholder="Buscar nombre o comitente" value="${esc(pBus)}" style="min-width:240px;flex:1;max-width:380px"></div>
+  <div id="ptbl"></div>
+  <p class="lead" style="margin-top:10px">Cómo se calcula: cada posición se compara desde su fecha de compra (días de tenencia del listado) contra su índice: ONs contra el índice de ONs de RF (sumando los cupones cobrados), pesos contra la inflación pasada a dólares, acciones contra el S&P 500, tecnología contra el Nasdaq 100 y ETFs contra su índice, todo en dólares MEP con el canje. Soberanos, FCI, liquidez y lo que no se pudo clasificar cuentan contra sí mismos: no suman ni restan. Es una aproximación para ordenar la cartera; el informe al cliente usa las fechas y montos reales de los movimientos.</p>`;
+  $('#bMk').onclick=()=>cargarMk(true);
+  el.querySelectorAll('#pseg button').forEach(b=>b.onclick=()=>{pFil=b.dataset.f;vPan()});
+  $('#pq').oninput=e=>{pBus=e.target.value;pTabla()};
+  pTabla();
+}
+function pTabla(){
+  const C=calcPanel();if(!C)return;const q=norm(pBus);
+  let F=C.F.filter(x=>{const e=x.ev,lq=((e.G.liq||{}).a||0)+((e.G.fci||{}).a||0);return pFil==='todos'||(pFil==='gana'&&e.cmp>=0.2&&e.dif>0.0005)||(pFil==='pierde'&&e.cmp>=0.2&&e.dif<=0.0005)||(pFil==='liq'&&lq/e.a>=0.3)});
+  if(q)F=F.filter(x=>norm(x.c+' '+x.nom).includes(q));
+  const lqp=x=>(((x.ev.G.liq||{}).a||0)+((x.ev.G.fci||{}).a||0))/x.ev.a;
+  const key={c:x=>+x.c,nom:x=>norm(x.nom),aum:x=>x.ev.a,ret:x=>x.ev.ret??-9,ref:x=>x.ev.ref??-9,dif:x=>x.ev.cmp>=0.2?x.ev.dif:-9,liq:lqp,cmp:x=>x.ev.cmp}[pSort];
+  F=[...F].sort((a,b)=>{const A=key(a),B=key(b);return(A>B?1:A<B?-1:0)*pDir});
+  const H=[['c','Comitente'],['nom','Nombre'],['aum','AUM US$','n'],['comp','Composición'],['ret','Cartera','n'],['ref','Referencia','n'],['dif','Diferencia','n'],['cmp','Comparado','n'],['liq','Liquidez','n']];
+  $('#ptbl').innerHTML=F.length?`<div class="tw"><table><thead><tr>${H.map(([k,l,c])=>`<th data-k="${k}" class="${c||''} ${pSort===k?'on':''}">${l}${pSort===k?(pDir>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${F.map(x=>{const e=x.ev,Ga={};for(const k in e.G)Ga[k]=e.G[k].a;const ok=e.cmp>=0.2;return`<tr data-c="${x.c}"><td>${x.c}</td><td class="l"><b>${esc(x.nom)}</b>${x.sinf?' <span class="pl w">sin ficha</span>':''}</td><td class="n">${nf(e.a)}</td><td style="width:170px">${barra(Ga,e.a)}</td><td class="n ${cls(e.ret)}">${pct(e.ret)}</td><td class="n m">${ok?pct(e.ref):'—'}</td><td class="n ${ok?cls(e.dif):''}"><b class="${ok?cls(e.dif):''}">${ok?pts(e.dif):'—'}</b></td><td class="n m">${nf(e.cmp*100,0)}%</td><td class="n m">${nf(lqp(x)*100,0)}%</td></tr>`}).join('')}</tbody></table></div><p class="lead" style="margin-top:8px">${nf(F.length)} carteras · "Comparado" es la parte de la cartera que tiene un índice de referencia; si es menos de 20% no se muestra la diferencia.</p>`:'<div class="empty">No hay carteras para este filtro.</div>';
+  $('#ptbl').querySelectorAll('th[data-k]').forEach(h=>h.onclick=()=>{const k=h.dataset.k;if(k==='comp')return;if(pSort===k)pDir=-pDir;else{pSort=k;pDir=['nom','c'].includes(k)?1:-1}pTabla()});
+  $('#ptbl').querySelectorAll('tr[data-c]').forEach(r=>r.onclick=()=>ficha(r.dataset.c));
+}
+function bloqueRiesgo(x){
+  const L=LL();if(!L||!x||!x.fondos)return'';
+  const e=evaluar(x.ps,L.f);
+  const rows=GORD.filter(k=>e.G[k]&&e.G[k].a>=0.5).map(k=>{const g=e.G[k],r=g.ai>0?g.g/g.ai:null,rf=g.ai>0?g.rf/g.ai:null,refs=Object.keys(g.refs);const neu=refs.length===1&&refs[0]==='neutral';return`<tr><td class="l"><i style="display:inline-block;width:9px;height:9px;background:${GR[k][1]};margin-right:6px"></i><b>${GR[k][0]}</b></td><td class="n">${nf(g.a)}</td><td class="n">${nf(g.a/e.a*100,1)}%</td><td class="n ${cls(r)}">${pct(r)}</td><td class="m">${refs.map(r=>REFN[r]||r).join(', ')}</td><td class="n m">${neu?'—':pct(rf)}</td><td class="n ${neu?'':cls(r-rf)}">${neu?'—':pts(r-rf)}</td></tr>`}).join('');
+  const ok=e.cmp>=0.2;
+  return`<h2>Contra igual riesgo <span>· aproximado con los días de tenencia del listado al ${fd(L.f)}</span></h2>
+  <div class="minik"><div><b class="${cls(e.ret)}">${pct(e.ret)}</b><span>Cartera</span></div><div><b>${ok?pct(e.ref):'—'}</b><span>Referencia de igual riesgo</span></div><div><b class="${ok?cls(e.dif):''}">${ok?pts(e.dif):'—'}</b><span>Diferencia</span></div><div><b>${nf(e.cmp*100,0)}%</b><span>Parte comparada</span></div></div>
+  <div class="tw" style="max-height:none;margin-top:8px"><table class="nohov"><thead><tr><th>Grupo</th><th class="n">AUM US$</th><th class="n">Peso</th><th class="n">Resultado</th><th>Referencia</th><th class="n">Ref.</th><th class="n">Diferencia</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
 function cat(t){if(t==='$'||t==='u$s')return'Liquidez';if(FCI.has(t))return'FCI';return'Título'}
 
 async function unzip(buf){
