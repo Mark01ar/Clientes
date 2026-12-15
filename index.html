@@ -567,7 +567,7 @@ function precioIni(t,q,desde){
 function calcInforme(c,opt){
   const L=LL(),x=filas().find(y=>y.c===c);if(!L||!x)return null;
   const desde=opt&&opt.desde||null,sinP=[];FMON={};for(const m of D.movs[c]||[])if(/liquidaci[oó]n de (suscripci|rescate)/i.test(m.ds||'')&&m.tk)FMON[String(m.tk).toUpperCase().replace(/\s+/g,'')]=esPesos(m)?'ARS':'USD';
-  const fin=L.f,mv=(D.movs[c]||[]).filter(m=>!desde||m.f>=desde),lt=lotes(mv,desde?(net,nt,key)=>{
+  const fin=L.f,mv=(D.movs[c]||[]).filter(m=>(!desde||m.f>=desde)&&m.f<=fin),lt=lotes(mv,desde?(net,nt,key)=>{
     const qL={},tL={};for(const p of x.ps){const T=String(p.t).toUpperCase();if(!rgrp(T)||clasif(T).g==='fci')continue;const k=key(T);qL[k]=(qL[k]||0)+(p.q||0);tL[k]=T}
     const out=[];for(const k of new Set([...Object.keys(qL),...Object.keys(net)])){const t=tL[k]||nt[k];if(!t||!rgrp(t)||clasif(t).g==='fci')continue;const q0=(qL[k]||0)-(net[k]||0);if(!(q0>0.5))continue;const u=precioIni(t,q0,desde);if(u==null){sinP.push(t);continue}out.push({t,q:q0,usd:u,f:desde})}return out}:null);
   let VIH=0;const G={};const g=k=>G[k]||(G[k]={now:0,vi:0,va:0,cob:0,rf:0,vA:0,aA:0,rfA:0,tks:{},own:false});
@@ -610,7 +610,7 @@ function calcInforme(c,opt){
     const rfFull=RG[k][3]==='neutral'?X.vi*(1+r):X.rf;
     VI+=X.vi;VA+=X.va;COB+=X.cob;RF+=rfFull;
     const rA=k==='ars'&&X.vA>0?(X.aA-X.vA+X.cob*enFecha(MK.mep,fin))/X.vA:null,iA=k==='ars'&&X.vA>0?X.rfA/X.vA-1:null;
-    const nombres=Object.entries(X.tks).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([t])=>MK.nm&&MK.nm[t]||t);
+    const nombres=Object.entries(X.tks).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([t])=>(MK.nm&&MK.nm[t]||t).replace(/-repetido.*$/i,''));
     out.push({k,ps:X.ps||0,rfv:rfFull,vA:X.vA,aA:X.aA,n:RG[k][0],col:RG[k][1],ix:RG[k][2],neutral:RG[k][3]==='neutral',vi:X.vi,va:X.va,now:X.now,cob:X.cob,r:k==='ars'&&rA!=null?rA:r,mx:k==='ars'&&iA!=null?iA:rf,rU:r,mxU:rf,sub:nombres.join(', ')});
   }
   const APO=mv.filter(m=>/tesorer/i.test(m.tp)).reduce((s,m)=>s+usdMov(m),0),PLT=VA-VI+COB+PASE;
@@ -738,7 +738,7 @@ h1{font-weight:700;font-size:21pt;color:${NAVY};margin:0 0 2mm;letter-spacing:-.
 async function editorInforme(c,desde){
   const L=LL(),x=filas().find(y=>y.c===c);
   if(!MK){toast('Faltan los datos de mercado: abrí el Panel y tocá Actualizar');return}
-  const mv0=D.movs[c]||[];if(desde===undefined)desde=mv0.length?mv0[mv0.length-1].f.slice(0,7)+'-01':'';
+  const mv0=D.movs[c]||[],dDef=mv0.length?mv0[mv0.length-1].f.slice(0,7)+'-01':'';if(desde===undefined)desde=dDef;if(desde&&desde>=L.f){toast(`La fecha de inicio tiene que ser anterior al listado (${fd(L.f)})`);desde=dDef<L.f?dDef:''}
   if(desde){$('#mbody').innerHTML='<div class="empty">Buscando precios al inicio del período…</div>';$('#mod').classList.add('on');await prepara(c,desde)}
   const I=calcInforme(c,{desde});if(!I)return;
   const nombre=(x.f&&x.f.nom)||x.nom;
@@ -746,6 +746,7 @@ async function editorInforme(c,desde){
   $('#mbody').innerHTML=`<div class="mh"><b>Informe · ${esc(nombre)}</b><span class="tx">Comitente ${esc(c)} · listado al ${fd(L.f)}</span><span class="sp"></span><button class="btnl sm" id="ix">Volver a la ficha</button></div>
   ${I.sinMov?`<div class="banner" style="margin:10px 0">Este cliente no tiene movimientos cargados. El informe se arma con los días de tenencia del listado, que es una aproximación. Para un informe exacto, cargá su Excel de movimientos desde la ficha.</div>`:''}
   ${I.fixN?`<div class="banner" style="margin:10px 0">Se corrigió el costo de ${I.fixN} ${I.fixN===1?'ON':'ONs'} que no ${I.fixN===1?'tiene':'tienen'} la compra en los movimientos: el precio del listado no coincidía con el histórico de RF a la fecha de compra (pasa con las reaperturas). Se usó el precio histórico.</div>`:''}
+  ${(()=>{const g=I.CAP+(I.VA-I.VI+I.COB+(I.PASE||0))-I.x.aum;return Math.abs(g)>Math.max(50,0.03*I.x.aum)?`<div class="banner" style="margin:10px 0">Los números no cierran: lo invertido (${fmtN(I.CAP)}) más el resultado no da lo que tiene hoy (${fmtN(I.x.aum)}); hay una diferencia de US$ ${fmtN(Math.abs(g))}. Revisá los movimientos cargados (fechas posteriores al listado, transferencias de títulos o depósitos que falten) antes de mandar el informe.</div>`:''})()}
   <div class="controls" style="margin-top:10px"><span class="lbl">Medir desde</span><input type="date" id="idesde" value="${esc(desde||'')}"><span class="sub">${desde?'Lo que ya tenía a esa fecha se valúa al precio de ese día y desde ahí se mide.':'Sin fecha: mide cada inversión desde su compra.'}</span></div>
   ${I.sinP&&I.sinP.length?`<div class="banner" style="margin:10px 0">No se encontró el precio al ${fd(desde)} de: ${esc(I.sinP.join(', '))}. Para esas posiciones se usa el costo del listado.</div>`:''}
   ${I.sinBase.length?`<div class="banner" style="margin:10px 0">Hay ventas sin la compra correspondiente en los movimientos (${esc(I.sinBase.join(', '))}): la compra es anterior al período del Excel. Esas ventas no se cuentan.</div>`:''}
