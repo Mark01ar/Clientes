@@ -653,7 +653,7 @@ function htmlInforme(I0,o){
   const p1=`<h1>Su cartera, en cuatro preguntas</h1>
 <div class="lead">${esc(o.nombre)} · Período analizado: ${I.desde?'desde el '+fLarga(I.desde):'desde la conformación de la cartera ('+fdesde+')'} hasta el ${fLarga(I.fin)}. ${PS?'Las inversiones están en pesos, así que los resultados se expresan en pesos y se comparan con la inflación.':'Todos los resultados están expresados en dólares.'}</div>
 ${q('01','¿Cuánto rindió mi cuenta?')}
-<div class="kfig"><div class="big"><span>Resultado del período</span><b style="color:${rcol(I.R)}">${rp(I.R)}</b><small>${PS?rar(PS.pl)+' en pesos · en dólares MEP: '+rp(I0.R):rus(I.VA-I.VI+I.COB,true)+' en dólares'}</small></div>
+<div class="kfig"><div class="big"><span>Resultado del período</span><b style="color:${I.R>0.0005?'#6fdc9c':I.R<-0.0005?'#ff8f86':'#fff'}">${rp(I.R)}</b><small>${PS?rar(PS.pl)+' en pesos · en dólares MEP: '+rp(I0.R):rus(I.VA-I.VI+I.COB,true)+' en dólares'}</small></div>
 <div class="kcol"><div><span>Patrimonio actual</span><b>${PS?rar(PS.pat).replace('+',''):rus(I.x.aum)}</b></div><div><span>${PS?'Patrimonio en dólares MEP':'Costo de la cartera actual'}</span><b>${PS?rus(I.x.aum):rus(I.VIH)}</b></div><div><span>Rentas cobradas${I.pend.length?' y a cobrar':''}</span><b>${PS?rar(I0.COB*(PS.pat/I.x.aum)).replace('+',''):rus(I.COB)}</b></div></div></div>
 <div class="bmk"><div><span>${PS?'Comparación: inflación del período':'Comparación: referencia de igual riesgo'}</span><b style="color:${rcol(I.RM)}">${rp(I.RM)}</b></div><div class="bd"><span>Diferencia</span><b style="color:${rcol(I.DIF)}">${I.DIF>=0?'+':'−'}${fmtN(Math.abs(I.DIF*100),1)} puntos</b><small>${gana?'a favor de la cartera':'en contra de la cartera'} (ver punto 03)</small></div></div>
 <p class="body">Incluye la variación de precio de cada inversión y las rentas generadas: cupones y dividendos.${I.NC?' También incluye el resultado de las inversiones vendidas en el período.':''}${pendTxt}</p>
@@ -681,7 +681,7 @@ h1{font-weight:700;font-size:21pt;color:${NAVY};margin:0 0 2mm;letter-spacing:-.
 .lead{font-size:9.4pt;font-style:italic;color:#333;line-height:1.5;padding-bottom:5mm;border-bottom:.3mm solid ${LINE}}
 .q{display:flex;align-items:baseline;gap:3.4mm;margin:5.5mm 0 2.6mm}.qn{font-size:11pt;color:${GOLD};font-weight:700}.q h2{font-weight:700;font-size:13.5pt;color:${NAVY};margin:0}
 .body{font-size:9.3pt;line-height:1.62;text-align:justify;margin:0 0 3mm}.body b{color:${NAVY}}.body.sm{font-size:8.6pt;margin-top:3mm}
-.kfig{display:flex;gap:8mm;align-items:stretch;margin:1mm 0 4mm}.big{flex:1.1;border-left:.6mm solid ${GOLD};padding:1mm 0 1mm 5mm}
+.kfig{display:flex;gap:8mm;align-items:stretch;margin:1mm 0 4mm;background:${NAVY};padding:5mm 6mm;border-radius:1mm}.kfig .big{border-left-color:#c9a24a}.kfig span{color:#9fb4d6!important}.kfig .big small{color:#c9d3e3}.kfig .kcol b{color:#fff}.kfig .kcol div{border-bottom-color:rgba(255,255,255,.14)!important}.big{flex:1.1;border-left:.6mm solid ${GOLD};padding:1mm 0 1mm 5mm}
 .big span,.kcol span,.ctx span,.duo span,.bmk span{display:block;font-size:6.8pt;letter-spacing:.14em;text-transform:uppercase;color:${MUT};font-weight:600}
 .big b{display:block;font-size:40pt;font-weight:600;line-height:1.05;margin:1.4mm 0 .6mm}.big small{font-size:9pt;color:${MUT}}
 .kcol{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:2mm}.kcol div{border-bottom:.25mm solid ${LINE};padding-bottom:1.8mm}.kcol b{font-size:13pt;color:${NAVY};font-weight:700}
