@@ -513,13 +513,13 @@ function rgrp(t){
 const usdMov=(m,f)=>{const mo=norm(m.mo);if(/dolar|dollar|u\$s|usd/.test(mo))return m.im;const fx=enFecha(MK.mep,f||m.f);return fx?m.im/fx:0};
 const esPesos=m=>!/dolar|dollar|u\$s|usd/.test(norm(m.mo));
 function lotes(mv,iniFn){
-  const by={},closed=[],inc={},incF={},am={},fmon={},sinBase=[],bol=new Map();
+  const by={},closed=[],inc={},incF={},am={},amA={},amF={},fmon={},sinBase=[],bol=new Map();
   const asc=[...mv].sort((a,b)=>a.f<b.f?-1:a.f>b.f?1:0);
   const key=t=>{t=String(t||'').toUpperCase();if(MK&&MK.onm[t])return'#'+MK.onm[t];if(SOB.test(t))return t.replace(/[DC]$/,'');return t};
   for(const m of asc){
     const t=String(m.tk||'').toUpperCase();if(!t||/^(USD|US\$|U\$S|ARS|\$)$/.test(t))continue;
     if(/liquidaci[oó]n de (suscripci|rescate)/i.test(m.ds)&&m.q){const tf=t.replace(/\s+/g,'');fmon[tf]=esPesos(m)?'ARS':'USD';const id='F'+((/\/\s*(\d+)/.exec(m.ds)||[])[1]||m.f)+'|'+tf;bol.set(id,{f:m.f,t:tf,q:m.q,usd:usdMov(m),ars:m.im,allP:esPesos(m)});continue}
-    if(/amortiz/i.test(m.tp+' '+m.ds)&&!(m.q>0)){am[t]=(am[t]||0)+usdMov(m);continue}
+    if(/amortiz/i.test(m.tp+' '+m.ds)&&!(m.q>0)){am[t]=(am[t]||0)+usdMov(m);if(esPesos(m))amA[t]=(amA[t]||0)+m.im;if(m.f>(amF[t]||''))amF[t]=m.f;continue}
     if(/cup[oó]n|dividendo|renta/i.test(m.tp)&&!(m.q>0)){inc[t]=(inc[t]||0)+usdMov(m);if(m.im>0)incF[t]=m.f>(incF[t]||'')?m.f:incF[t];continue}
     if(/split/i.test(m.ds)&&m.q<0&&!/reducci/i.test(m.ds)){bol.set('R'+m.f+'|'+t,{f:m.f,t,q:m.q,rs:true,usd:0,ars:0,allP:false});continue}
     if(/split|canje/i.test(m.ds)&&m.q>0){const src=String(m.ds.split('/')[1]||'').trim().toUpperCase();if(src&&src!==t){bol.set('M'+m.f+'|'+src+'|'+t,{f:m.f,t,q:m.q,mv:src,usd:0,ars:0,allP:false});continue}}
@@ -543,7 +543,7 @@ function lotes(mv,iniFn){
       if(rem>1e-9)sinBase.push(b.t);
     }
   }
-  return{by,closed,inc,incF,am,fmon,sinBase,key,iniR,ev:[...bol.values()]};
+  return{by,closed,inc,incF,am,amA,amF,fmon,sinBase,key,iniR,ev:[...bol.values()]};
 }
 const COM=0.005;
 function propio(t,ref){const T=String(t).toUpperCase().split('-')[0].replace(/\.[A-Z]$/,''),e=MK.etf[T];return!!(e&&e.us===ref)}
@@ -588,6 +588,8 @@ function calcInforme(c,opt){
       if(k==='ars'){const m0=enFecha(MK.mep,u.f),m1=enFecha(MK.mep,fin);const a0=u.ars!=null?u.ars:u.usd*m0;X.vA+=a0;X.rfA+=a0*(enFecha(MK.cer,fin)/enFecha(MK.cer,u.f));X.aA+=p.a*m1*(u.usd/(use.reduce((s,z)=>s+z.usd,0)||1))}}
     if(ref==='neutral')X.own=true;
   }
+  const held=new Set(Object.keys(pos).map(t=>lt.key(t)));
+  for(const t of Object.keys(lt.am)){const k=lt.key(t);if(held.has(k))continue;const L=(lt.by[k]||[]).filter(l=>l.q>1e-9);const tu=L.reduce((a,l)=>a+l.usd,0);if(!(tu>0))continue;for(const l of L){const w=l.usd/tu;lt.closed.push({t,fb:l.f,fs:lt.amF[t]||fin,usdIn:l.usd,usdOut:lt.am[t]*w,arsIn:l.ars,arsOut:lt.amA[t]!=null?lt.amA[t]*w:null})}lt.by[k]=[];delete lt.am[t]}
   for(const cl of lt.closed){
     const k=rgrp(cl.t);if(!k)continue;const X=g(k),ref=RG[k][3];
     X.vi+=cl.usdIn;X.va+=cl.usdOut;X.tks[cl.t]=X.tks[cl.t]||0;if(!first||cl.fb<first)first=cl.fb;
@@ -636,7 +638,7 @@ function htmlInforme(I0,o){
   const refbar=`<div class="abar thin">${comp.map(g=>`<div style="width:${(g.vi/VIc*100).toFixed(2)}%;background:${g.col}"></div>`).join('')}</div><div class="rgl" style="grid-template-columns:repeat(${Math.min(comp.length,comp.length>4?7:4)},1fr)">${comp.map(g=>`<div><i style="background:${g.col}"></i><span><b>${fmtN(g.vi/VIc*100)}%</b> en ${RTX[g.k]||g.ix}</span><small>porque la cartera tiene ${fmtN(g.vi/VIc*100)}% en ${g.n.charAt(0).toLowerCase()+g.n.slice(1)}</small></div>`).join('')}</div>`;
   const mxv=Math.max(0.01,...comp.map(g=>Math.max(Math.abs(g.r),Math.abs(g.mx))))*1.12;
   const hb=(v,c)=>{const ww=Math.abs(v)/mxv*50;return`<div class="hb"><div class="z"></div><i style="${v>=0?'left:50%':'right:50%'};width:${ww.toFixed(1)}%;background:${c}"></i></div>`};
-  const rows=comp.map(g=>{const d=(g.r-g.mx)*100,pl=g.va-g.vi+g.cob;return`<tr><td><b>${g.n}</b><small>${esc(g.sub)}${g.k==='ars'?' · medido en pesos':''}</small><span class="plu" style="color:${rcol(pl)}">${rus(pl,true)}</span></td><td class="bars"><div class="bl"><span>Cartera</span>${hb(g.r,NAVY)}<em style="color:${rcol(g.r)}">${rp(g.r)}</em></div><div class="bl"><span>${g.ix}</span>${hb(g.mx,'#b7c0cc')}<em style="color:${MUT}">${rp(g.mx)}</em></div></td><td class="vd">${d>0.05?`<span class="ok">Le ganó por ${fmtN(d,1)} pts</span>`:d<-0.05?`<span class="ko">Quedó ${fmtN(-d,1)} pts abajo</span>`:'<span>En línea</span>'}</td></tr>`}).join('');
+  const rows=comp.map(g=>{const d=(g.r-g.mx)*100,pl=g.va-g.vi+g.cob;return`<tr><td><b>${g.n}</b><small>${esc(g.sub)}${g.k==='ars'?' · medido en pesos':''}</small><span class="plu" style="color:${rcol(PS&&g.k==='ars'?PS.pl:pl)}">${PS&&g.k==='ars'?rar(PS.pl):rus(pl,true)}</span></td><td class="bars"><div class="bl"><span>Cartera</span>${hb(g.r,NAVY)}<em style="color:${rcol(g.r)}">${rp(g.r)}</em></div><div class="bl"><span>${g.ix}</span>${hb(g.mx,'#b7c0cc')}<em style="color:${MUT}">${rp(g.mx)}</em></div></td><td class="vd">${d>0.05?`<span class="ok">Le ganó por ${fmtN(d,1)} pts</span>`:d<-0.05?`<span class="ko">Quedó ${fmtN(-d,1)} pts abajo</span>`:'<span>En línea</span>'}</td></tr>`}).join('');
   const mL=new Date(I.fin+'T12:00:00Z').getUTCMonth(),TOTI=I.rentas.reduce((s,v)=>s+v,0),mc=Math.max(...I.rentas,1);
   const cbars=I.rentas.map((v,i)=>`<div class="cc"><b>${v>=1?fmtN(v):''}</b><i style="height:${(v/mc*100).toFixed(0)}%"></i><span>${MESES[(mL+i)%12].slice(0,3)}</span></div>`).join('');
   const ctxh=I.ctx.length?`<div class="ctx" style="grid-template-columns:repeat(${I.ctx.length},1fr)">${I.ctx.map(([a,v,s])=>`<div><span>${a}</span><b style="color:${a==='Dólar MEP'||a==='Inflación'?NAVY:rcol(v)}">${rp(v)}</b><small>${s}</small></div>`).join('')}</div>`:'';
@@ -652,7 +654,7 @@ function htmlInforme(I0,o){
 <div class="lead">${esc(o.nombre)} · Período analizado: ${I.desde?'desde el '+fLarga(I.desde):'desde la conformación de la cartera ('+fdesde+')'} hasta el ${fLarga(I.fin)}. ${PS?'Las inversiones están en pesos, así que los resultados se expresan en pesos y se comparan con la inflación.':'Todos los resultados están expresados en dólares.'}</div>
 ${q('01','¿Cuánto rindió mi cuenta?')}
 <div class="kfig"><div class="big"><span>Resultado del período</span><b style="color:${rcol(I.R)}">${rp(I.R)}</b><small>${PS?rar(PS.pl)+' en pesos · en dólares MEP: '+rp(I0.R):rus(I.VA-I.VI+I.COB,true)+' en dólares'}</small></div>
-<div class="kcol"><div><span>Patrimonio actual</span><b>${PS?rar(PS.pat).replace('+',''):rus(I.x.aum)}</b></div><div><span>${PS?'Monto invertido':'Costo de la cartera actual'}</span><b>${PS?rar(PS.vA).replace('+',''):rus(I.VIH)}</b></div><div><span>Rentas cobradas${I.pend.length?' y a cobrar':''}</span><b>${PS?rar(I0.COB*(PS.pat/I.x.aum)).replace('+',''):rus(I.COB)}</b></div></div></div>
+<div class="kcol"><div><span>Patrimonio actual</span><b>${PS?rar(PS.pat).replace('+',''):rus(I.x.aum)}</b></div><div><span>${PS?'Patrimonio en dólares MEP':'Costo de la cartera actual'}</span><b>${PS?rus(I.x.aum):rus(I.VIH)}</b></div><div><span>Rentas cobradas${I.pend.length?' y a cobrar':''}</span><b>${PS?rar(I0.COB*(PS.pat/I.x.aum)).replace('+',''):rus(I.COB)}</b></div></div></div>
 <div class="bmk"><div><span>${PS?'Comparación: inflación del período':'Comparación: referencia de igual riesgo'}</span><b style="color:${rcol(I.RM)}">${rp(I.RM)}</b></div><div class="bd"><span>Diferencia</span><b style="color:${rcol(I.DIF)}">${I.DIF>=0?'+':'−'}${fmtN(Math.abs(I.DIF*100),1)} puntos</b><small>${gana?'a favor de la cartera':'en contra de la cartera'} (ver punto 03)</small></div></div>
 <p class="body">Incluye la variación de precio de cada inversión y las rentas generadas: cupones y dividendos.${I.NC?' También incluye el resultado de las inversiones vendidas en el período.':''}${pendTxt}</p>
 <div class="sub2">Cómo está compuesta hoy</div>${alloc}
@@ -666,7 +668,7 @@ ${refbar}</div>
 ${q('04',PS?'¿Mis inversiones le ganaron a la inflación?':'¿Mis inversiones le ganaron al mercado?')}
 <div class="answer"><div class="ans">${gana?`<span>Sí.</span> ${PS?'Las inversiones rindieron':'La cartera superó a su referencia de igual riesgo por'} <b>${fmtN(I.DIF*100,1)} puntos</b>${PS?' más que la inflación.':'.'}`:`<span class="no">No en este período.</span> ${PS?'Las inversiones quedaron':'La cartera quedó'} <b class="no">${fmtN(-I.DIF*100,1)} puntos</b> por debajo ${PS?'de la inflación.':'de su referencia de igual riesgo.'}`}</div><div class="duo"><div><span>Su cartera</span><b style="color:${rcol(I.R)}">${rp(I.R)}</b></div><div class="vs">vs.</div><div><span>${PS?'Inflación':'Referencia de igual riesgo'}</span><b style="color:${rcol(I.RM)}">${rp(I.RM)}</b></div></div></div>
 <table class="gt"><tr><th>Grupo</th><th>Resultado frente a su índice</th><th></th></tr>${rows}</table>
-${G.some(g=>g.neutral)?`<p class="body sm">${G.filter(g=>g.neutral).map(g=>g.n).join(', ')} no tienen un índice comparable y cuentan en la referencia con su propio resultado.</p>`:''}
+${G.some(g=>g.neutral&&g.vi>=VIt*0.005)?`<p class="body sm">${G.filter(g=>g.neutral&&g.vi>=VIt*0.005).map(g=>g.n).join(', ')} no tienen un índice comparable y cuentan en la referencia con su propio resultado.</p>`:''}
 <div class="syn"><div class="sub2" style="margin-top:0">En síntesis</div><ul>${syn.map(s=>`<li>${s}</li>`).join('')}</ul></div>
 <div class="srcl">Fuentes: listado de la cuenta al ${fd(I.fin)} y movimientos. Referencias: S&amp;P 500 y Nasdaq 100 valuados en dólares MEP con el canje; índice de ONs y de bonos soberanos del analizador propio (retorno total en dólar MEP) al ${fd(MK.fRF)}; renta fija en pesos contra la inflación medida por el CER. La referencia paga las mismas comisiones (0,5% por operación); un ETF que replica su índice se compara contra sí mismo. Comparación aproximada.</div>`;
   const pages=[p1,p2],fl=fLarga(I.fin);
