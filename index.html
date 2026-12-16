@@ -1138,7 +1138,7 @@ function waModal(c,tipo,x,volver){
     if($('#wb'))$('#wb').onclick=()=>ficha(c);
     $('#wgo').onclick=async e=>{const num=telWa($('#wtel').value);if(!num){e.preventDefault();return}
       if(f){let ch=false;const t=$('#wtel').value.trim(),nn=$('#wn').value.trim();if(t&&t!==f.tel){f.tel=t;ch=true}if(nn&&nn!==trato(c)){f.trato=nn;ch=true}if(ch)f.mod=new Date().toISOString()}
-      await registrar(c,'WhatsApp',WA_T[tp]);await cerrarSegs(c);if($('#wseg').checked)await nuevoSeg(c,WA_T[tp]+(tp==='lic'&&x&&x.e?' '+x.e:''),+$('#wsd').value);if(tp==='lic'&&x&&x.id){const l=lics().find(z=>z.id===x.id);if(l){const o=(l.of||(l.of={}))[c]||(l.of[c]={});if(!o.e){o.e='ofrecido';o.f=hoy()}await guardar()}}if(tp==='rea')await marcar(TK_R,c,'hecho',hoy());if(tp==='inf')await marcar(TK_A,c,'env',hoy());toast('Contacto registrado');if(vista==='tar')vTar();if(volver)ficha(c);else $('#mod').classList.remove('on');if(vista==='cli')tabla();else if(vista!=='tar')refrescar()};
+      await registrar(c,'WhatsApp',WA_T[tp]);await cerrarSegs(c);if($('#wseg').checked)await nuevoSeg(c,WA_T[tp]+(tp==='lic'&&x&&x.e?' '+x.e:''),+$('#wsd').value);if(tp==='lic'&&x&&x.id){const l=lics().find(z=>z.id===x.id);if(l){const o=(l.of||(l.of={}))[c]||(l.of[c]={});if(!o.e){o.e='ofrecido';o.f=hoy()}await guardar()}}if(tp==='rea')await marcar(TK_R,c,'hecho',hoy());if(tp==='liq')await marcar(TK_L,c,'hecho',hoy());if(tp==='inf')await marcar(TK_A,c,'env',hoy());toast('Contacto registrado');if(vista==='tar')vTar();if(volver)ficha(c);else $('#mod').classList.remove('on');if(vista==='cli')tabla();else if(vista!=='tar')refrescar()};
   };
   pintar();$('#mod').classList.add('on');$('#mod').scrollTop=0;
 }
@@ -1153,17 +1153,24 @@ function sinContacto(){
 }
 function wireWa(root){root.querySelectorAll('.wa').forEach(b=>b.onclick=e=>{e.stopPropagation();waModal(b.dataset.c,b.dataset.t,b.dataset.x?JSON.parse(b.dataset.x):null)})}
 
-const TK_A='anual-2026',TK_R='react-2026';
+const TK_A='anual-2026',TK_R='react-2026',TK_L='liq',LIQ_ARS=50000,LIQ_D=7;
 let tVis='anual',tFil='pend',tBus='',tMin=0;
 function tarea(k,c){if(!D.tareas)D.tareas={};const T=D.tareas[k]||(D.tareas[k]={});return T[c]||null}
 async function marcar(k,c,campo,val){if(!D.tareas)D.tareas={};const T=D.tareas[k]||(D.tareas[k]={});const o=T[c]||(T[c]={});if(val)o[campo]=val;else delete o[campo];if(!Object.keys(o).length)delete T[c];await guardar()}
 function listaAnual(){return filas().filter(x=>x.fondos&&x.aum>=tMin&&!(x.f&&/cerrada/i.test(x.f.estado||''))).map(x=>({x,t:tarea(TK_A,x.c)||{}}))}
 function listaReact(){return filas().filter(x=>x.f&&!x.fondos&&!/cerrada|sin cuenta/i.test(x.f.estado||'')).map(x=>({x,t:tarea(TK_R,x.c)||{}}))}
+function mepRef(){const L=LL();let m=MK&&MK.mep?enFecha(MK.mep,L.f):null;if(!m){let q=0,a=0;for(const p of L.pos)if(String(p.t)==='$'&&p.a>0){q+=p.q||0;a+=p.a}m=a>0?q/a:1500}return m}
+function listaLiq(){
+  const L=LL();if(!L)return[];const mep=mepRef();
+  return filas().filter(x=>x.fondos&&!(x.f&&/cerrada/i.test(x.f.estado||''))).map(x=>{let ars=0,us=0,a=0,d=0;for(const p of x.ps){const t=String(p.t).toUpperCase();if(clasif(t).g!=='liq'||MM.has(t)||!(p.a>=0.5)||!(p.d>LIQ_D))continue;a+=p.a;if(t==='$')ars+=p.q||p.a*mep;else us+=p.a;d=Math.max(d,p.d)}
+    return{x,ars,us,tot:a,d,desde:addDias(L.f,-d),t:tarea(TK_L,x.c)||{}}}).filter(r=>r.tot*mep>=LIQ_ARS);
+}
+function liqHecho(r){return!!(r.t.hecho&&r.t.hecho>=r.desde)}
 function vTar(){
-  const el=$('#vtar'),A=listaAnual(),Rr=listaReact();
-  const nA=A.filter(r=>r.t.env).length,nR=Rr.filter(r=>r.t.hecho).length;
+  const el=$('#vtar'),A=listaAnual(),Rr=listaReact(),LQ=listaLiq();
+  const nA=A.filter(r=>r.t.env).length,nR=Rr.filter(r=>r.t.hecho).length,nL=LQ.filter(liqHecho).length;
   const card=(k,tit,sub,n,N,on)=>`<div class="tcard ${on?'on':''}" data-v="${k}"><div class="th"><b>${tit}</b><span>${sub}</span></div><div class="tn"><b>${nf(n)}</b> de ${nf(N)}</div><div class="tbar"><i style="width:${N?(n/N*100).toFixed(1):0}%"></i></div><div class="tp">${N?nf(n/N*100,0):0}% completado · faltan ${nf(N-n)}</div></div>`;
-  el.innerHTML=`<div class="tcards">${card('anual','Informe anual 2026','Enviar la revisión de cartera a cada cliente activo',nA,A.length,tVis==='anual')}${card('react','Reactivar cuentas','Contactar a los clientes con cuenta abierta y sin fondos',nR,Rr.length,tVis==='react')}</div>
+  el.innerHTML=`<div class="tcards">${card('anual','Informe anual 2026','Enviar la revisión de cartera a cada cliente activo',nA,A.length,tVis==='anual')}${card('react','Reactivar cuentas','Contactar a los clientes con cuenta abierta y sin fondos',nR,Rr.length,tVis==='react')}${card('liq','Plata sin invertir','Hablarle a quien tiene más de $ 50.000 (o su equivalente en dólares) líquidos hace más de 7 días',nL,LQ.length,tVis==='liq')}</div>
   <div class="controls" style="margin-top:14px"><div class="seg" id="tf">${[['pend','Pendientes'],['hech','Hechos'],['todos','Todos']].map(([k,t])=>`<button data-f="${k}" class="${tFil===k?'on':''}">${t}</button>`).join('')}</div>
   ${tVis==='anual'?`<div class="seg" id="tm">${[[0,'Todos los montos'],[1000,'Más de US$ 1.000']].map(([k,t])=>`<button data-m="${k}" class="${tMin===k?'on':''}">${t}</button>`).join('')}</div>`:''}
   <input type="search" id="tq" placeholder="Buscar nombre o comitente" value="${esc(tBus)}" style="min-width:240px;flex:1;max-width:380px"></div><div id="ttbl"></div>`;
@@ -1174,20 +1181,21 @@ function vTar(){
   tTabla();
 }
 function tTabla(){
-  const q=norm(tBus),an=tVis==='anual';
-  let F=an?listaAnual():listaReact();
-  const done=r=>an?!!r.t.env:!!r.t.hecho;
+  const q=norm(tBus),an=tVis==='anual',lq=tVis==='liq';
+  let F=an?listaAnual():lq?listaLiq():listaReact();
+  const done=r=>an?!!r.t.env:lq?liqHecho(r):!!r.t.hecho;
   F=F.filter(r=>tFil==='todos'||(tFil==='pend'&&!done(r))||(tFil==='hech'&&done(r)));
   if(q)F=F.filter(r=>norm(r.x.c+' '+r.x.nom).includes(q));
-  F.sort(an?(a,b)=>b.x.aum-a.x.aum:(a,b)=>((b.x.f.alta||'')>(a.x.f.alta||'')?1:-1));
+  F.sort(lq?(a,b)=>b.tot-a.tot:an?(a,b)=>b.x.aum-a.x.aum:(a,b)=>((b.x.f.alta||'')>(a.x.f.alta||'')?1:-1));
   const chk=(r)=>`<label class="tck"><input type="checkbox" data-c="${r.x.c}" ${done(r)?'checked':''}><span></span></label>`;
-  const H=an?`<th style="width:44px"></th><th>Cliente</th><th class="n">AUM US$</th><th>Movimientos</th><th>Informe</th><th>Enviado</th><th></th>`:`<th style="width:44px"></th><th>Cliente</th><th>Alta</th><th>Ocupación</th><th>Teléfono</th><th>Último contacto</th><th>Contactado</th><th></th>`;
+  const H=lq?`<th style="width:44px"></th><th>Cliente</th><th>Perfil</th><th class="n">AUM US$</th><th class="n">Pesos</th><th class="n">Dólares</th><th class="n">Total US$</th><th class="n">% cartera</th><th class="n">Días parada</th><th>Último contacto</th><th>Contactado</th><th></th>`:an?`<th style="width:44px"></th><th>Cliente</th><th class="n">AUM US$</th><th>Movimientos</th><th>Informe</th><th>Enviado</th><th></th>`:`<th style="width:44px"></th><th>Cliente</th><th>Alta</th><th>Ocupación</th><th>Teléfono</th><th>Último contacto</th><th>Contactado</th><th></th>`;
   const row=r=>{const x=r.x,f=x.f||{},nm=(D.movs[x.c]||[]).length,uc=ultimo(x.c);
+    if(lq)return`<tr class="${done(r)?'tdone':''}" data-c="${x.c}"><td>${chk(r)}</td><td class="l"><b>${esc(x.nom)}</b> <span class="m">${x.c}</span>${x.sinf?' <span class="pl w">sin ficha</span>':''}</td><td>${f.perfil?`<span class="pl b">${esc(f.perfil)}</span>`:'<span class="m">—</span>'}</td><td class="n">${nf(x.aum)}</td><td class="n">${r.ars>=1?'$ '+nf(r.ars):'—'}</td><td class="n">${r.us>=1?nf(r.us):'—'}</td><td class="n"><b>${nf(r.tot)}</b></td><td class="n">${nf(r.tot/x.aum*100,0)}%</td><td class="n ${r.d>=30?'dn':''}">${nf(r.d)}</td><td>${uc?fd(uc):'<span class="m">—</span>'}</td><td>${done(r)?`<span class="pl g">${fd(r.t.hecho)}</span>`:'<span class="m">—</span>'}</td><td><button class="btnl sm wa" data-c="${x.c}" data-t="liq" data-x="${esc(JSON.stringify({m:Math.round(r.tot)}))}">WhatsApp</button></td></tr>`;
     return an?`<tr class="${done(r)?'tdone':''}" data-c="${x.c}">${'<td>'+chk(r)+'</td>'}<td class="l"><b>${esc(x.nom)}</b> <span class="m">${x.c}</span>${x.sinf?' <span class="pl w">sin ficha</span>':''}</td><td class="n">${nf(x.aum)}</td><td>${nm?`<span class="pl g">${nm} cargados</span>`:'<span class="pl">falta cargar</span>'}</td><td>${r.t.gen?`<span class="pl b">${fd(r.t.gen)}</span>`:'<span class="m">—</span>'}</td><td>${r.t.env?`<span class="pl g">${fd(r.t.env)}</span>`:'<span class="m">—</span>'}</td><td style="white-space:nowrap"><button class="btnl sm tinf" data-c="${x.c}">Informe</button> <button class="btnl sm wa" data-c="${x.c}" data-t="inf">WhatsApp</button></td></tr>`
     :`<tr class="${done(r)?'tdone':''}" data-c="${x.c}"><td>${chk(r)}</td><td class="l"><b>${esc(x.nom)}</b> <span class="m">${x.c}</span></td><td>${fd(f.alta)||'<span class="m">—</span>'}</td><td class="l">${esc(f.ocup||'')}</td><td>${f.tel?'<span class="pl g">sí</span>':'<span class="pl">no</span>'}</td><td>${uc?fd(uc):'<span class="m">—</span>'}</td><td>${r.t.hecho?`<span class="pl g">${fd(r.t.hecho)}</span>`:'<span class="m">—</span>'}</td><td><button class="btnl sm wa" data-c="${x.c}" data-t="rea">WhatsApp</button></td></tr>`};
-  $('#ttbl').innerHTML=F.length?`<div class="tw" style="max-height:62vh"><table><thead><tr>${H}</tr></thead><tbody>${F.map(row).join('')}</tbody></table></div><p class="lead" style="margin-top:8px">${nf(F.length)} clientes · ${an?'Tildá cuando mandaste el informe. "Informe" muestra la fecha en que lo generaste.':'Tildá cuando lo contactaste. Al abrir WhatsApp desde acá se tilda solo.'}</p>`:`<div class="empty">${tFil==='pend'?'No quedan pendientes. ✓':'No hay clientes para mostrar.'}</div>`;
+  $('#ttbl').innerHTML=F.length?`<div class="tw" style="max-height:62vh"><table><thead><tr>${H}</tr></thead><tbody>${F.map(row).join('')}</tbody></table></div><p class="lead" style="margin-top:8px">${nf(F.length)} clientes · ${an?'Tildá cuando mandaste el informe. "Informe" muestra la fecha en que lo generaste.':lq?`Pesos y dólares líquidos (sin money market) con más de ${LIQ_D} días de tenencia según el listado al ${fd(LL().f)}, desde $ ${nf(LIQ_ARS)} (US$ ${nf(LIQ_ARS/mepRef())} al MEP). Si volvés a tener plata parada después de haberle hablado, vuelve a aparecer como pendiente. Al abrir WhatsApp desde acá se tilda solo.`:'Tildá cuando lo contactaste. Al abrir WhatsApp desde acá se tilda solo.'}</p>`:`<div class="empty">${tFil==='pend'?'No quedan pendientes. ✓':'No hay clientes para mostrar.'}</div>`;
   const T=$('#ttbl');
-  T.querySelectorAll('.tck input').forEach(i=>{i.onclick=e=>e.stopPropagation();i.onchange=async()=>{await marcar(an?TK_A:TK_R,i.dataset.c,an?'env':'hecho',i.checked?hoy():null);vTar()}});
+  T.querySelectorAll('.tck input').forEach(i=>{i.onclick=e=>e.stopPropagation();i.onchange=async()=>{await marcar(an?TK_A:lq?TK_L:TK_R,i.dataset.c,an?'env':'hecho',i.checked?hoy():null);vTar()}});
   T.querySelectorAll('.tck').forEach(l=>l.onclick=e=>e.stopPropagation());
   T.querySelectorAll('.tinf').forEach(b=>b.onclick=e=>{e.stopPropagation();editorInforme(b.dataset.c)});
   T.querySelectorAll('tr[data-c]').forEach(r=>r.onclick=()=>ficha(r.dataset.c));
