@@ -216,6 +216,12 @@ input,select,textarea{border-radius:6px;font-family:Inter,system-ui,sans-serif;f
 .ai{font-size:12.5px}
 .nota{border-radius:6px}
 .controls{gap:10px 12px}
+.cform{display:grid;grid-template-columns:130px minmax(0,1.5fr) 115px minmax(0,1.6fr) 150px 130px auto;gap:10px;align-items:end;background:linear-gradient(180deg,#131d44,#0f1838);border:1px solid #1e2a56;border-radius:10px;padding:14px 16px}
+.cform label{display:flex;flex-direction:column;gap:5px;min-width:0}.cform label span{font-size:11px;color:#8d99bc;font-weight:600}
+.cform input,.cform select{width:100%}
+.cday{margin-bottom:16px}.cdh{display:flex;align-items:baseline;gap:10px;margin:0 0 6px}.cdh b{color:#fff;font-size:14px}.cdh span{color:#8d99bc;font-size:12px}
+.cday table td{white-space:normal}
+@media(max-width:1250px){.cform{grid-template-columns:repeat(3,minmax(0,1fr))}}.cday .pl{white-space:nowrap}
 :root{--mono:Inter,system-ui,-apple-system,'Segoe UI',sans-serif}
 .kpi b em{display:block;margin:3px 0 0!important;font-size:12px!important}
 .dh span{font-family:Inter,system-ui,sans-serif}
@@ -226,11 +232,12 @@ input,select,textarea{border-radius:6px;font-family:Inter,system-ui,sans-serif;f
 <div id="lock"><div class="lk" id="lk"></div></div>
 <div class="wrap hid" id="app">
 <aside id="side"><div class="sb-brand"><span class="logo"></span><b>MR <em>Clientes</em></b></div>
-<nav id="nav"><button data-v="sem" class="on top">Semana</button><div class="tg">Comercial</div><button data-v="hoy">Oportunidades</button><button data-v="lic">Licitaciones</button><button data-v="seg">Seguimientos</button><button data-v="tar">Tareas</button><div class="tg">Cartera</div><button data-v="evo">Evolución</button><button data-v="pan">Panel</button><button data-v="cli">Clientes</button><div class="tg">Datos</div><button data-v="car">Cargar datos</button><button data-v="res">Respaldo y seguridad</button></nav>
+<nav id="nav"><button data-v="sem" class="on top">Semana</button><div class="tg">Comercial</div><button data-v="con">Contactos</button><button data-v="hoy">Oportunidades</button><button data-v="lic">Licitaciones</button><button data-v="seg">Seguimientos</button><button data-v="tar">Tareas</button><div class="tg">Cartera</div><button data-v="evo">Evolución</button><button data-v="pan">Panel</button><button data-v="cli">Clientes</button><div class="tg">Datos</div><button data-v="car">Cargar datos</button><button data-v="res">Respaldo y seguridad</button></nav>
 <div class="sb-foot">Datos cifrados en esta computadora</div></aside>
 <header><h1 id="vtit">Semana</h1><span class="tx" id="stx"></span><span class="sp"></span><button class="btnl sm" id="bBk">Descargar respaldo</button><button class="btnl sm" id="bLock">Bloquear</button></header>
 <div id="ban"></div>
 <section class="card" id="vsem"></section>
+<section class="card hid" id="vcon"></section>
 <section class="card hid" id="vhoy"></section>
 <section class="card hid" id="vlic"></section>
 <section class="card hid" id="vseg"></section>
@@ -353,7 +360,7 @@ function lics(){if(!D.lic)D.lic=[];return D.lic}
 function agd(){if(!D.agenda)D.agenda=[];return D.agenda}
 function nomC(c){const x=filas().find(y=>y.c===c);return(x&&x.nom)||(D.clientes[c]&&D.clientes[c].nom)||String(c)}
 function contactoDesde(c,f){return contactos(c).some(k=>k.f>=f)}
-function refrescar(){({sem:vSem,hoy:vHoy,lic:vLic,seg:vSeg,tar:vTar,evo:vEvo,pan:vPan,cli:vCli,car:vCar,res:vRes})[vista]()}
+function refrescar(){({sem:vSem,con:vCon,hoy:vHoy,lic:vLic,seg:vSeg,tar:vTar,evo:vEvo,pan:vPan,cli:vCli,car:vCar,res:vRes})[vista]()}
 async function nuevoSeg(c,tema,dias){segs().push({id:uid(),c,tema:tema||'Seguimiento',f:hoy(),prox:addDias(hoy(),dias),estado:'abierto'});await guardar()}
 async function cerrarSegs(c){let n=0;for(const s of segs())if(s.c===c&&s.estado==='abierto'){s.estado='cerrado';s.cerr=hoy();n++}if(n)await guardar();return n}
 function segAbiertos(){return segs().filter(s=>s.estado==='abierto').sort((a,b)=>a.prox<b.prox?-1:1)}
@@ -537,7 +544,45 @@ function vEvo(){
   el.querySelectorAll('tr[data-c]').forEach(r=>r.onclick=()=>ficha(r.dataset.c));
 }
 
-function mostrar(v){vista=v;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));['sem','hoy','lic','seg','tar','evo','pan','cli','car','res'].forEach(x=>$('#v'+x).classList.toggle('hid',x!==v));if(v!=='lic')lVer=null;const b=document.querySelector('#nav button[data-v="'+v+'"]');if(b)$('#vtit').textContent=b.textContent;window.scrollTo(0,0);refrescar()}
+let cRango='hoy',cBus='',cFecha=null;
+const CANALES=['WhatsApp','Llamada','Reunión','Mail'],RESUL=['','Interesado','Invirtió','Esperando respuesta','No le interesa'];
+function todosContactos(){const out=[];for(const c in D.contactos||{})for(const k of D.contactos[c]){if(!k.id)k.id=uid();out.push({c,k})}return out.sort((a,b)=>a.k.f<b.k.f?1:a.k.f>b.k.f?-1:(b.k.t||'')<(a.k.t||'')?-1:1)}
+function vCon(){
+  const el=$('#vcon'),t0=hoy(),F=filas(),FF=F.filter(x=>x.fondos),lu=lunesDe(t0,0),m0=t0.slice(0,8)+'01';
+  if(!cFecha)cFecha=t0;
+  const T=todosContactos(),cli=a=>new Set(a.map(z=>z.c)).size;
+  const H=T.filter(z=>z.k.f===t0),W=T.filter(z=>z.k.f>=lu),M=T.filter(z=>z.k.f>=m0),c30=new Set(T.filter(z=>z.k.f>=addDias(t0,-30)).map(z=>z.c));
+  const desde={hoy:t0,sem:lu,mes:m0,todo:''}[cRango];
+  const q=norm(cBus);let L=T.filter(z=>z.k.f>=desde&&z.k.canal!=='Pospuesto');if(q)L=L.filter(z=>norm(nomC(z.c)+' '+z.c+' '+(z.k.motivo||'')+' '+(z.k.nota||'')).includes(q));
+  const dias=[...new Set(L.map(z=>z.k.f))];
+  const opts=F.filter(x=>x.nom).sort((a,b)=>a.nom<b.nom?-1:1).map(x=>`<option value="${esc(x.nom)} · ${x.c}">`).join('');
+  const rcl=r=>r==='Invirtió'?'g':r==='Interesado'?'b':r==='No le interesa'?'r':r?'w':'';
+  el.innerHTML=`<div class="kpis">
+  <div class="kpi e"><b>${nf(H.length)}</b><span>Contactos hoy · ${nf(cli(H))} clientes</span></div>
+  <div class="kpi s"><b>${nf(W.length)}</b><span>Esta semana · ${nf(cli(W))} clientes</span></div>
+  <div class="kpi"><b>${nf(M.length)}</b><span>Este mes · ${nf(cli(M))} clientes</span></div>
+  <div class="kpi w"><b>${nf(FF.filter(x=>c30.has(x.c)).length)} <em style="font-style:normal;font-size:13px;color:var(--mute)">de ${nf(FF.length)}</em></b><span>Clientes con fondos contactados en 30 días</span></div></div>
+  <h2>Registrar contactos <span>· escribí el cliente, completá y apretá Enter para ir cargando uno atrás del otro</span></h2>
+  <div class="cform"><label><span>Fecha</span><input type="date" id="cof" value="${cFecha}"></label><label class="cw"><span>Cliente</span><input type="text" id="coc" list="col" placeholder="Nombre o comitente"><datalist id="col">${opts}</datalist></label><label><span>Canal</span><select id="cok">${CANALES.map(c=>`<option>${c}</option>`).join('')}</select></label><label class="cw"><span>De qué hablaron</span><input type="text" id="cot" placeholder="Ej. le ofrecí la ON de YPF"></label><label><span>Resultado</span><select id="cor">${RESUL.map(r=>`<option value="${r}">${r||'—'}</option>`).join('')}</select></label><label><span>Seguir en</span><select id="cos"><option value="">No hace falta</option><option value="1">1 día</option><option value="3">3 días</option><option value="7">7 días</option><option value="15">15 días</option><option value="30">30 días</option></select></label><button class="btnp" id="coa">Agregar</button></div>
+  <h2>Historial <span>· ${nf(L.length)} contactos</span></h2>
+  <div class="controls"><div class="seg" id="cor2">${[['hoy','Hoy'],['sem','Esta semana'],['mes','Este mes'],['todo','Todo']].map(([k,t])=>`<button data-r="${k}" class="${cRango===k?'on':''}">${t}</button>`).join('')}</div><input type="search" id="cob" placeholder="Buscar cliente o tema" value="${esc(cBus)}" style="min-width:240px;max-width:380px;flex:1"></div>
+  ${dias.length?dias.map(d=>{const R=L.filter(z=>z.k.f===d);return`<div class="cday"><div class="cdh"><b>${d===t0?'Hoy':d===addDias(t0,-1)?'Ayer':DSEM[(new Date(d+'T12:00:00Z').getUTCDay()+6)%7]||'Fin de semana'} ${fd(d)}</b><span>${R.length} ${R.length===1?'contacto':'contactos'} · ${cli(R)} ${cli(R)===1?'cliente':'clientes'}</span></div><div class="tw"><table><tbody>${R.map(z=>{const x=F.find(y=>y.c===z.c);return`<tr data-c="${z.c}"><td class="l" style="width:30%"><b>${esc(nomC(z.c))}</b> <span class="m">${z.c}</span>${x&&x.aum>=1?` <span class="m">· ${usd(x.aum)}</span>`:''}</td><td style="width:110px"><span class="pl">${esc(z.k.canal)}</span></td><td class="l" style="white-space:normal">${esc(z.k.motivo||'')}${z.k.nota?` <span class="m">· ${esc(z.k.nota)}</span>`:''}</td><td style="width:150px">${z.k.res?`<span class="pl ${rcl(z.k.res)}">${esc(z.k.res)}</span>`:''}</td><td style="width:40px"><button class="btnl xs cdel" data-c="${z.c}" data-id="${z.k.id}" title="Borrar">×</button></td></tr>`}).join('')}</tbody></table></div></div>`}).join(''):`<div class="empty">${cRango==='hoy'?'Todavía no registraste contactos hoy.':'No hay contactos en este período.'}</div>`}`;
+  const cDe=v=>{const m=/·\s*(\S+)\s*$/.exec(v);if(m&&F.some(x=>x.c===m[1]))return m[1];const x=F.find(x=>norm(x.nom)===norm(v)||x.c===v.trim());return x?x.c:null};
+  const add=async()=>{const c=cDe($('#coc').value);if(!c){toast('Elegí un cliente de la lista');$('#coc').focus();return}
+    const f=$('#cof').value||t0,res=$('#cor').value,sg=$('#cos').value,tema=$('#cot').value.trim();cFecha=f;
+    if(!D.contactos)D.contactos={};(D.contactos[c]||(D.contactos[c]=[])).push({id:uid(),f,canal:$('#cok').value,motivo:tema,res,t:new Date().toISOString()});
+    if(sg||res==='Esperando respuesta'){await cerrarSegs(c);segs().push({id:uid(),c,tema:tema||'Seguimiento',f,prox:addDias(f,+(sg||3)),estado:'abierto'})}else if(res&&res!=='Esperando respuesta')await cerrarSegs(c);
+    await guardar();toast('Contacto registrado: '+nomC(c));if(cRango!=='hoy'&&f===t0)cRango='hoy';vCon();$('#coc').focus()};
+  $('#coa').onclick=add;
+  ['#coc','#cot'].forEach(s=>$(s).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}});
+  $('#cof').onchange=e=>{cFecha=e.target.value};
+  el.querySelectorAll('#cor2 button').forEach(b=>b.onclick=()=>{cRango=b.dataset.r;vCon()});
+  $('#cob').oninput=e=>{cBus=e.target.value;const p=e.target.selectionStart;vCon();const i=$('#cob');i.focus();i.setSelectionRange(p,p)};
+  el.querySelectorAll('.cdel').forEach(b=>b.onclick=async e=>{e.stopPropagation();if(!confirm('¿Borrar este contacto?'))return;const A=D.contactos[b.dataset.c]||[];D.contactos[b.dataset.c]=A.filter(k=>k.id!==b.dataset.id);await guardar();vCon()});
+  el.querySelectorAll('tr[data-c]').forEach(r=>r.onclick=()=>ficha(r.dataset.c));
+  if(!('ontouchstart' in window))$('#coc').focus();
+}
+function mostrar(v){vista=v;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));['sem','con','hoy','lic','seg','tar','evo','pan','cli','car','res'].forEach(x=>$('#v'+x).classList.toggle('hid',x!==v));if(v!=='lic')lVer=null;const b=document.querySelector('#nav button[data-v="'+v+'"]');if(b)$('#vtit').textContent=b.textContent;window.scrollTo(0,0);refrescar()}
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)mostrar(b.dataset.v)};
 $('#bLock').onclick=bloquear;$('#bBk').onclick=respaldar;
 
@@ -1146,7 +1191,7 @@ function bloqueContactos(c){
   const L=[...contactos(c)].sort((a,b)=>a.f<b.f?1:-1),u=ultimo(c),d=diasDesde(u);
   return`<h2>Contactos <span>· ${u?`último ${d===0?'hoy':'hace '+d+(d===1?' día':' días')} (${fd(u)})`:'sin registrar'}</span></h2>
   <div class="controls"><select id="kc"><option>WhatsApp</option><option>Llamada</option><option>Mail</option><option>Reunión</option></select><input type="text" id="km" placeholder="Motivo (opcional)" style="flex:1;max-width:420px"><button class="btnl sm" id="kadd">Registrar contacto de hoy</button></div>
-  ${L.length?`<div class="notas">${L.slice(0,8).map(k=>`<div class="nota" style="border-left-color:var(--blue)"><span class="f">${fd(k.f)}</span><span class="t">${esc(k.canal)}${k.motivo?' · '+esc(k.motivo):''}</span></div>`).join('')}</div>`:''}`;
+  ${L.length?`<div class="notas">${L.slice(0,8).map(k=>`<div class="nota" style="border-left-color:var(--blue)"><span class="f">${fd(k.f)}</span><span class="t">${esc(k.canal)}${k.motivo?' · '+esc(k.motivo):''}${k.res?' · '+esc(k.res):''}</span></div>`).join('')}</div>`:''}`;
 }
 function sinContacto(){
   return filas().filter(x=>x.fondos).map(x=>{const u=ultimo(x.c);return{x,u,d:diasDesde(u)}}).filter(r=>r.d==null||r.d>=hSin).sort((a,b)=>b.x.aum-a.x.aum);
