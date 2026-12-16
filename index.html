@@ -153,17 +153,83 @@ tr.tdone td{opacity:.55}tr.tdone td:first-child{opacity:1}
 footer{color:#6f7ba0;font-size:11px;margin-top:18px}
 .hid{display:none!important}
 @media(max-width:700px){.wrap{padding:8px 10px 20px}.card{padding:12px}}
+
+body{background:linear-gradient(180deg,#0b1224 0,#070b16 420px) fixed;font-size:14px;font-variant-numeric:tabular-nums}
+#side{position:fixed;left:0;top:0;bottom:0;width:236px;background:#0c1330;border-right:1px solid #1e2a56;display:flex;flex-direction:column;z-index:30;overflow-y:auto}
+#app.hid+*{}
+.sb-brand{display:flex;align-items:center;gap:10px;padding:22px 20px 22px;font-size:18px;color:#fff;border-bottom:1px solid #1e2a56}
+.sb-brand em{font-style:normal;color:var(--acc)}
+.sb-brand .logo{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f3d27a,#c9962f 70%);box-shadow:none;flex:none}
+#nav{display:flex;flex-direction:column;padding:10px 0;flex:1}
+#nav button{background:transparent;border:0;border-left:3px solid transparent;color:#c3cbe2;font:inherit;font-size:14px;font-weight:500;text-align:left;padding:9px 20px 9px 26px;cursor:pointer;letter-spacing:0;text-transform:none}
+#nav button.top{font-size:16px;font-weight:700;color:#fff;padding:12px 20px 12px 20px}
+#nav button:hover{color:#fff;background:#111a3c}
+#nav button.on{border-left-color:var(--acc);background:#18234d;color:#fff;font-weight:600}
+#nav .tg{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);padding:18px 20px 6px 26px}
+.sb-foot{font-size:11px;color:#5d6987;padding:14px 20px}
+.wrap{margin-left:236px!important;max-width:none!important;padding:0 36px 60px!important}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;height:62px;margin:0 -36px 0;padding:0 36px;background:rgba(7,11,22,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid #1e2a56}
+header h1{font-size:20px;font-weight:700;margin:0;color:#fff;letter-spacing:-.01em}
+header .tx{font-size:12px;color:#8d99bc;font-family:Inter,system-ui,sans-serif}
+header .sp{flex:1}
+#ban .banner{border-radius:10px;margin-top:16px}
+.card{background:transparent!important;border:0!important;padding:22px 0 0!important;margin:0!important}
+h2{color:#fff;font-size:16px;font-weight:600;letter-spacing:0;text-transform:none;border:0;padding:0;margin:34px 0 12px}
+h2 span{font-size:12.5px;color:#8d99bc;font-weight:400}
+.lead{font-size:12px;color:#7d89aa}
+.kpis{gap:12px;margin-bottom:8px}
+.kpi{background:linear-gradient(180deg,#131d44,#0f1838);border:1px solid #1e2a56;border-left:1px solid #1e2a56;border-radius:10px;padding:14px 16px;position:relative;overflow:hidden}
+.kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#6f7ba0}
+.kpi.s:before{background:var(--blue)}.kpi.e:before{background:var(--green)}.kpi.w:before{background:var(--amber)}
+.kpi b{font-family:Inter,system-ui,sans-serif;font-size:24px;font-weight:600}
+.kpi span{font-size:12px}
+.minik div{border-radius:8px}.minik b{font-family:Inter,system-ui,sans-serif}
+.tw{border:1px solid #1e2a56;border-radius:10px;background:#0c1330}
+th{background:#18234d;color:#c3cbe2;font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;padding:10px 10px;border-bottom:1px solid #1e2a56}
+td{font-family:Inter,system-ui,sans-serif;font-size:13px;padding:9px 10px;border-top:1px solid #172149}
+td.n,td.n b{font-variant-numeric:tabular-nums}
+tbody tr:hover{background:#16204a}
+.btnp,.btnl,.btnd{border-radius:6px;text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;padding:8px 14px}
+.btnl{background:transparent;border:1px solid #2b3a6e;color:#d2d9ec}
+.btnl:hover{border-color:var(--acc);color:var(--acc)}
+.btnp{color:#0a1128}
+.sm{padding:5px 11px;font-size:12px}
+.btnl.xs{padding:2px 7px;font-size:10.5px;border-radius:5px}
+.seg{border:1px solid #2b3a6e;border-radius:6px;overflow:hidden}
+.seg button{background:transparent;color:#c3cbe2;font-size:12.5px;padding:6px 12px;border-right:1px solid #2b3a6e}
+.seg button.on{background:rgba(224,180,76,.14);color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+input,select,textarea{border-radius:6px;font-family:Inter,system-ui,sans-serif;font-size:13px;padding:7px 10px;background:#111a3c;border-color:#2b3a6e}
+.pl{border-radius:999px;padding:1px 8px;font-family:Inter,system-ui,sans-serif;font-size:10px;letter-spacing:.04em}
+.banner{border-radius:8px}
+.mb{border-radius:12px;border-color:#2b3a6e;padding:20px 26px 24px}
+.mh{border-bottom-color:#1e2a56}
+.mh .tx{font-family:Inter,system-ui,sans-serif}
+#toast{border-radius:8px}
+.lk{border-radius:12px}
+.lk .logo{border-radius:50%;box-shadow:none;background:radial-gradient(circle at 35% 30%,#f3d27a,#c9962f 70%)}
+.tcard{border-radius:10px;border-top:1px solid #1e2a56;position:relative;overflow:hidden}
+.tcard:before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:#3a4a7a}
+.tcard.on:before{background:var(--acc)}
+.tcard .tn b{font-family:Inter,system-ui,sans-serif}
+.dia{border-radius:10px;overflow:hidden}
+.dh{background:#111a3c}
+.ai{font-size:12.5px}
+.nota{border-radius:6px}
+.controls{gap:10px 12px}
+:root{--mono:Inter,system-ui,-apple-system,'Segoe UI',sans-serif}
+.kpi b em{display:block;margin:3px 0 0!important;font-size:12px!important}
+.dh span{font-family:Inter,system-ui,sans-serif}
+@media(max-width:1000px){#side{position:static;width:auto;border-right:0;border-bottom:1px solid #1e2a56}#nav{flex-direction:row;overflow-x:auto;padding:0}#nav .tg,.sb-foot{display:none}#nav button{border-left:0;border-bottom:2px solid transparent;white-space:nowrap;padding:12px 14px}#nav button.top{font-size:14px;padding:12px 14px}#nav button.on{border-bottom-color:var(--acc)}.sb-brand{padding:14px 16px}.wrap{margin-left:0!important;padding:0 16px 40px!important}header{margin:0 -16px;padding:0 16px;flex-wrap:wrap;height:auto;min-height:56px}}
 </style>
 </head>
 <body>
 <div id="lock"><div class="lk" id="lk"></div></div>
 <div class="wrap hid" id="app">
-<header>
-<div class="brandrow"><h1><span class="logo"></span>MR <em>Clientes</em></h1><span class="sub">Base privada de clientes · cifrada en esta computadora</span></div>
-<div class="status"><span class="tx" id="stx"></span><span class="sp"></span><button class="btnl sm" id="bBk">Descargar respaldo</button><button class="btnl sm" id="bLock">Bloquear</button></div>
+<aside id="side"><div class="sb-brand"><span class="logo"></span><b>MR <em>Clientes</em></b></div>
+<nav id="nav"><button data-v="sem" class="on top">Semana</button><div class="tg">Comercial</div><button data-v="hoy">Oportunidades</button><button data-v="lic">Licitaciones</button><button data-v="seg">Seguimientos</button><button data-v="tar">Tareas</button><div class="tg">Cartera</div><button data-v="evo">Evolución</button><button data-v="pan">Panel</button><button data-v="cli">Clientes</button><div class="tg">Datos</div><button data-v="car">Cargar datos</button><button data-v="res">Respaldo y seguridad</button></nav>
+<div class="sb-foot">Datos cifrados en esta computadora</div></aside>
+<header><h1 id="vtit">Semana</h1><span class="tx" id="stx"></span><span class="sp"></span><button class="btnl sm" id="bBk">Descargar respaldo</button><button class="btnl sm" id="bLock">Bloquear</button></header>
 <div id="ban"></div>
-<nav class="areas" id="nav"><button data-v="sem" class="on">Semana</button><button data-v="hoy">Oportunidades</button><button data-v="lic">Licitaciones</button><button data-v="seg">Seguimientos</button><button data-v="tar">Tareas</button><button data-v="evo">Evolución</button><button data-v="pan">Panel</button><button data-v="cli">Clientes</button><button data-v="car">Cargar datos</button><button data-v="res">Respaldo y seguridad</button></nav>
-</header>
 <section class="card" id="vsem"></section>
 <section class="card hid" id="vhoy"></section>
 <section class="card hid" id="vlic"></section>
@@ -174,7 +240,6 @@ footer{color:#6f7ba0;font-size:11px;margin-top:18px}
 <section class="card hid" id="vcli"></section>
 <section class="card hid" id="vcar"></section>
 <section class="card hid" id="vres"></section>
-<footer>Los datos no salen de esta computadora. Se guardan cifrados (AES-256) y solo se abren con tu contraseña.</footer>
 </div>
 <div id="mod"><div class="mb" id="mbody"></div></div>
 <div id="toast"></div>
@@ -255,7 +320,7 @@ async function abrir(){
 }
 function recordar(pw){try{if(window.PasswordCredential&&navigator.credentials)navigator.credentials.store(new PasswordCredential({id:'MR Clientes',password:pw,name:'MR Clientes'})).catch(()=>{})}catch(_){}}
 function sanear(){let n=0;for(const k in D.clientes){const f=D.clientes[k];if(f.alta&&!/^\d{4}-\d{2}-\d{2}/.test(f.alta)){f.notas=f.notas||[];if(!f.notas.some(z=>z.t===f.alta))f.notas.push({f:hoy(),t:f.alta});f.alta='';n++}if(f.email&&/mailto:/i.test(f.email)){f.email=limpiaMail(f.email);n++}}for(const p of D.pend)if(p.email&&/mailto:/i.test(p.email))p.email=limpiaMail(p.email);return n}
-function entrar(){if(sanear())guardar(false);$('#lock').classList.add('hid');$('#app').classList.remove('hid');ver++;mostrar(vista);status();idle();cargarMk(false).then(()=>{if(vista==='pan')vPan();if(vista==='hoy')vHoy()})}
+function entrar(){if(sanear())guardar(false);$('#lock').classList.add('hid');$('#app').classList.remove('hid');ver++;mostrar(vista);status();idle();cargarMk(false).then(()=>{if(['pan','hoy','sem','lic'].includes(vista))refrescar()})}
 function bloquear(){K=null;D=null;SALT=null;PI=[];cache=null;calcC=null;lockScreen('abrir')}
 function idle(){clearTimeout(idleT);if(K)idleT=setTimeout(bloquear,IDLE)}
 ['mousemove','keydown','click','touchstart'].forEach(e=>document.addEventListener(e,idle,{passive:true}));
@@ -280,7 +345,7 @@ function status(){
   if(pend)$('#bBk2').onclick=respaldar;
 }
 const DSEM=['Lunes','Martes','Miércoles','Jueves','Viernes'];
-let sOff=0,lVer=null,lTodos=false,eSel=null,segV='abiertos';
+let recAll=false,sOff=0,lVer=null,lTodos=false,eSel=null,segV='abiertos';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function lunesDe(f,off){const d=new Date(f+'T12:00:00Z');return addDias(f,-((d.getUTCDay()+6)%7)+7*off)}
 function segs(){if(!D.seg)D.seg=[];return D.seg}
@@ -352,11 +417,12 @@ function vSem(){
   <div class="kpi w" data-go="seg"><b>${nf(SA.length)}${sv?` <em class="dn" style="font-style:normal;font-size:13px">${sv} atrasados</em>`:''}</b><span>Conversaciones esperando respuesta</span></div>
   <div class="kpi" data-go="lic"><b>${nf(LA.length)}</b><span>Licitaciones abiertas</span></div></div>
   <h2>Para hacer hoy <span>· ${R.length?R.length+' sugerencias, de lo más urgente a lo menos':'nada pendiente'}</span></h2>
-  ${R.length?`<div class="tw" style="max-height:46vh"><table><thead><tr><th>Cliente</th><th>Por qué</th><th>Qué hacer</th><th class="n">US$</th><th></th></tr></thead><tbody>${R.slice(0,20).map((r,i)=>`<tr data-c="${r.c}"><td class="l"><b>${esc(nomC(r.c))}</b> <span class="m">${r.c}</span></td><td class="l">${esc(r.por)}</td><td class="l" style="color:var(--acc)">${esc(r.acc)}</td><td class="n">${nf(r.m)}${r.o===0||r.o===4?'<span class="m" style="display:block;font-size:10px">cartera</span>':''}</td><td style="white-space:nowrap"><button class="btnl sm wa" data-c="${r.c}" data-t="${r.wa}" ${r.x?`data-x="${esc(JSON.stringify(r.x))}"`:''}>WhatsApp</button> <button class="btnl sm rpos" data-c="${r.c}" data-p="${esc(r.por)}">Posponer</button></td></tr>`).join('')}</tbody></table></div>${R.length>20?`<p class="lead" style="margin-top:6px">Se muestran las 20 primeras de ${R.length}.</p>`:''}`:'<div class="empty">No hay nada urgente. Buen momento para revisar la pestaña Oportunidades.</div>'}
+  ${R.length?`<div class="tw"><table><thead><tr><th>Cliente</th><th>Por qué</th><th>Qué hacer</th><th class="n">US$</th><th></th></tr></thead><tbody>${R.slice(0,recAll?60:8).map((r,i)=>`<tr data-c="${r.c}"><td class="l"><b>${esc(nomC(r.c))}</b> <span class="m">${r.c}</span></td><td class="l">${esc(r.por)}</td><td class="l" style="color:var(--acc)">${esc(r.acc)}</td><td class="n">${nf(r.m)}${r.o===0||r.o===4?'<span class="m" style="display:block;font-size:10px">cartera</span>':''}</td><td style="white-space:nowrap"><button class="btnl sm wa" data-c="${r.c}" data-t="${r.wa}" ${r.x?`data-x="${esc(JSON.stringify(r.x))}"`:''}>WhatsApp</button> <button class="btnl sm rpos" data-c="${r.c}" data-p="${esc(r.por)}">Posponer</button></td></tr>`).join('')}</tbody></table></div>${R.length>8?`<div class="controls" style="margin-top:8px"><button class="btnl sm" id="rall">${recAll?'Ver menos':'Ver las '+Math.min(R.length,60)+' sugerencias'}</button></div>`:''}`:'<div class="empty">No hay nada urgente. Buen momento para revisar la pestaña Oportunidades.</div>'}
   <h2>Agenda de la semana <span>· cobros, vencimientos, licitaciones, seguimientos y tus pendientes</span></h2>
   <div class="controls"><div class="seg" id="sw"><button data-o="-1">‹ Anterior</button><button data-o="0" class="${sOff===0?'on':''}">Esta semana</button><button data-o="1">Siguiente ›</button></div><span class="sub">Semana del ${fd(l0)} al ${fd(fin)}</span><span class="sp" style="flex:1"></span><input type="date" id="agf" value="${t0>=l0&&t0<=fin?t0:l0}"><input type="text" id="agt" placeholder="Agregar pendiente (ej. llamar a Juan por la ON de YPF)" style="min-width:300px"><button class="btnl sm" id="aga">Agregar</button></div>
   <div class="wk">${dias.map((d,i)=>{const X=it[d].sort((a,b)=>a.o-b.o||(b.m||0)-(a.m||0));const tot=X.filter(z=>z.wa==='cob').reduce((s,z)=>s+z.m,0),MX=14,ex=X.length-MX;return`<div class="dia ${d===t0?'hoy':''} ${d<t0?'past':''}"><div class="dh"><b>${DSEM[i]} ${d.slice(8)}/${d.slice(5,7)}</b>${tot?`<span>${usd(tot)} en cobros</span>`:''}</div>${X.length?X.slice(0,ex>0?MX-1:MX).map(z=>`<div class="ai" ${z.c?`data-c="${z.c}"`:''} ${z.lic?`data-l="${z.lic}"`:''}><div>${z.h}</div>${z.c?`<button class="btnl xs wa" data-c="${z.c}" data-t="${z.wa}" ${z.x?`data-x="${esc(JSON.stringify(z.x))}"`:''}>WA</button>`:''}${z.ag?`<button class="btnl xs agd" data-id="${z.ag}">×</button>`:''}</div>`).join('')+(ex>0?`<div class="ai mas" data-go="hoy"><div class="m">+ ${ex+1} cobros más chicos · ver en Oportunidades</div></div>`:''):'<div class="m" style="padding:8px 2px;font-size:12px">Sin actividades</div>'}</div>`}).join('')}</div>
   <p class="lead" style="margin-top:10px">"Para hacer hoy" junta: conversaciones atrasadas, clientes que cobraron en los últimos 5 días y no hablaste, bonos que vencen en 30 días, plata sin invertir hace más de 2 semanas (con la licitación abierta que le encaje) y clientes de más de US$ 5.000 sin contacto hace 60 días. Al mandar el WhatsApp desde acá queda registrado y sale de la lista.</p>`;
+  if($('#rall'))$('#rall').onclick=()=>{recAll=!recAll;vSem()};
   el.querySelectorAll('#sw button').forEach(b=>b.onclick=()=>{const o=+b.dataset.o;sOff=o===0?0:sOff+o;vSem()});
   el.querySelectorAll('[data-go]').forEach(k=>k.onclick=()=>mostrar(k.dataset.go));
   $('#aga').onclick=async()=>{const t=$('#agt').value.trim(),f=$('#agf').value;if(!t||!f)return toast('Escribí el pendiente y la fecha');agd().push({id:uid(),f,t,hecho:false});await guardar();vSem()};
@@ -471,7 +537,7 @@ function vEvo(){
   el.querySelectorAll('tr[data-c]').forEach(r=>r.onclick=()=>ficha(r.dataset.c));
 }
 
-function mostrar(v){vista=v;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));['sem','hoy','lic','seg','tar','evo','pan','cli','car','res'].forEach(x=>$('#v'+x).classList.toggle('hid',x!==v));if(v!=='lic')lVer=null;refrescar()}
+function mostrar(v){vista=v;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));['sem','hoy','lic','seg','tar','evo','pan','cli','car','res'].forEach(x=>$('#v'+x).classList.toggle('hid',x!==v));if(v!=='lic')lVer=null;const b=document.querySelector('#nav button[data-v="'+v+'"]');if(b)$('#vtit').textContent=b.textContent;window.scrollTo(0,0);refrescar()}
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)mostrar(b.dataset.v)};
 $('#bLock').onclick=bloquear;$('#bBk').onclick=respaldar;
 
