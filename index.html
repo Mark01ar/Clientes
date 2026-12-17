@@ -607,8 +607,9 @@ async function postEnvio(c,tp,x,segDias){
   if(tp==='lic'&&x&&x.id){const l=lics().find(z=>z.id===x.id);if(l){const o=(l.of||(l.of={}))[c]||(l.of[c]={});if(!o.e){o.e='ofrecido';o.f=hoy()}await guardar()}}
   if(tp==='rea')await marcar(TK_R,c,'hecho',hoy());if(tp==='liq')await marcar(TK_L,c,'hecho',hoy());if(tp==='inf')await marcar(TK_A,c,'env',hoy());
 }
-let eTk='',eSeg='cobp',eLic=null,eTpl={},eSent={},eBus='',eChk={},eSegD=3;
-const ESEG=[['tk','Por instrumento','gen'],['cobp','Cobraron cupón','cob'],['cobf','Cobran esta semana','cob'],['liq','Plata sin invertir','liq'],['lic','Licitación','lic'],['inf','Informe anual','inf'],['rea','Reactivar cuentas','rea'],['man','Elegir a mano','gen']];
+let eVar='std',eTk='',eSeg='cobp',eLic=null,eTpl={},eSent={},eBus='',eChk={},eSegD=3;
+const EBIE={std:'Hola {nombre}, ¿cómo estás? Soy Marcos Racimo, tu asesor financiero en Balanz. Tu cuenta ya está activa (y el asesoramiento no tiene costo, por si te lo preguntabas).\n\nPodés consultarme lo que necesites por acá: qué conviene según tu objetivo, cómo operar o el análisis de algún activo. Trabajo con herramientas de análisis propias, sigo de cerca las carteras de mis clientes y te mando un resumen periódico de cómo vienen tus inversiones.\n\nSi ya tenías algo pensado, contame la idea y lo vemos juntos. Y si recién arrancás, también: lo armamos de cero, a tu ritmo.\n\nCuando quieras, charlamos. ¡Bienvenido/a!',jov:'Buenas {nombre}! Soy Marcos Racimo, tu asesor en Balanz. Ya tenés la cuenta activa 🙌 (y el asesoramiento es sin cargo, por si te lo preguntabas).\n\nCualquier duda, por más básica que parezca, me escribís por acá: cómo arrancar, cómo comprar, qué conviene. Uso herramientas de análisis propias y hago seguimiento de las carteras, así que no vas a estar solo/a.\n\nSi ya tenías algo en mente, traémelo y lo vemos. Y si arrancás de cero, mejor: lo armamos juntos, paso a paso.\n\nAbrazo!',exp:'Buen día {nombre}, ¿cómo está? Soy Marcos Racimo, su asesor financiero en Balanz. Le confirmo que la cuenta ya está activa (y el asesoramiento no tiene costo, por si se lo preguntaba).\n\nQuedo a disposición para lo que necesite: estrategia de cartera, análisis de renta fija y acciones, licitaciones u operaciones puntuales. Trabajo con herramientas de análisis propias y hago un seguimiento periódico de cada cartera.\n\nSi ya tiene una idea o una estrategia en marcha, con gusto la revisamos juntos.\n\nSaludos cordiales.'};
+const ESEG=[['bie','Bienvenida','bie'],['tk','Por instrumento','gen'],['cobp','Cobraron cupón','cob'],['cobf','Cobran esta semana','cob'],['liq','Plata sin invertir','liq'],['lic','Licitación','lic'],['inf','Informe anual','inf'],['rea','Reactivar cuentas','rea'],['man','Elegir a mano','gen']];
 const ETPL={cobp:'Hola {nombre}, ¿cómo estás? Ya se pagó {detalle} por {monto}. Si todavía no lo ves en la cuenta, puede tardar unos días en acreditarse. Si te parece, vemos juntos qué hacer con ese dinero.',
 cobf:'Hola {nombre}, ¿cómo estás? El {fecha} se paga {detalle} por {monto}; puede tardar unos días en verse en la cuenta. Si te parece, vemos juntos qué hacer con ese dinero.',
 liq:liqTxt('{nombre}'),
@@ -623,6 +624,7 @@ function eGrupo(){
   const S=eSent[eSeg]||{},t0=hoy(),F=new Map(filas().map(x=>[x.c,x])),ag=(R,fut)=>{const A={};for(const r of R){if(eTk&&emiDe(r)!==eTk)continue;const z=A[r.c]||(A[r.c]={c:r.c,m:0,am:0,e:new Set(),f:r.f});z.m+=r.cu+r.am;z.am+=r.am;z.e.add(emiDe(r));if(fut?r.f<z.f:r.f>z.f)z.f=r.f}return Object.values(A).filter(z=>z.m>=5).map(z=>({c:z.c,m:z.m,x:{m:z.m,f:z.f,det:detCobro(z)}}))};
   if(eSeg==='cobp')return MK&&MK.fa?ag(cobGrupo(),false):[];
   if(eSeg==='cobf')return MK&&MK.fa?ag(cobGrupo(),true):[];
+  if(eSeg==='bie'){const q=norm(eBus),lim=addDias(t0,-45);return Object.values(D.clientes).filter(f=>f.c&&(q?norm((f.nom||'')+' '+f.c).includes(q):(f.alta&&/^\d{4}-/.test(f.alta)&&f.alta>=lim&&!/cerrada/i.test(f.estado||'')))).map(f=>({c:f.c,m:(F.get(f.c)||{}).aum||0,x:null,al:f.alta}))}
   if(eSeg==='tk'){if(!eTkI)return[];const H={};for(const p of LL().pos){if(String(p.t).toUpperCase()!==eTkI||!(p.a>=1))continue;const z=H[p.c]||(H[p.c]={c:p.c,m:0});z.m+=p.a}return Object.values(H).map(z=>({c:z.c,m:z.m,x:{m:z.m,ins:(MK&&MK.nm&&MK.nm[eTkI])||eTkI}}))}
   if(eSeg==='liq')return listaLiq().filter(r=>!liqHecho(r)||S[r.x.c]).map(r=>({c:r.x.c,m:r.tot,x:{m:r.tot,ars:r.ars,us:r.us}}));
   if(eSeg==='lic'){const l=lics().find(z=>z.id===eLic)||licAbiertas()[0];if(!l)return[];eLic=l.id;return candidatos(l).filter(r=>!r.o.e||S[r.x.c]).map(r=>({c:r.x.c,m:r.disp,x:licX(l)}))}
@@ -634,8 +636,8 @@ function eTexto(tpl,c,x){x=x||{};return tpl.replace(/\{nombre\}/g,trato(c)).repl
 function vEnv(){
   const el=$('#venv'),L=LL();
   if(!L){el.innerHTML='<div class="empty">Cargá el Listado de Cuentas en la pestaña Cargar datos.</div>';return}
-  const tp=ESEG.find(s=>s[0]===eSeg)[2],tpl=eTpl[eSeg]??ETPL[eSeg],G=eGrupo().sort((a,b)=>b.m-a.m),S=eSent[eSeg]||(eSent[eSeg]={}),sel=eChk[eSeg]||(eChk[eSeg]={});
-  const tel=c=>telWa((D.clientes[c]||{}).tel),inc=r=>sel[r.c]!==undefined?sel[r.c]:(eSeg!=='man'&&!!tel(r.c));
+  const tp=ESEG.find(s=>s[0]===eSeg)[2],tpl=eTpl[eSeg+(eSeg==='bie'?eVar:'')]??(eSeg==='bie'?EBIE[eVar]:ETPL[eSeg]),G=eGrupo().sort((a,b)=>b.m-a.m),S=eSent[eSeg]||(eSent[eSeg]={}),sel=eChk[eSeg]||(eChk[eSeg]={});
+  const tel=c=>telWa((D.clientes[c]||{}).tel),inc=r=>sel[r.c]!==undefined?sel[r.c]:(eSeg!=='man'&&!(eSeg==='bie'&&(eBus.trim()||ultimo(r.c)))&&!!tel(r.c));
   const A=G.filter(inc),nS=A.filter(r=>S[r.c]).length,sig=A.find(r=>!S[r.c]&&tel(r.c));
   const LA=licAbiertas();
   el.innerHTML=`<p class="lead" style="margin:0 0 6px">Elegí un grupo, revisá el mensaje y tocá <b>Enviar</b> en cada cliente: se abre su chat con el texto listo y queda registrado en Contactos. Va desde tu número, uno por uno, así WhatsApp no lo toma como spam.</p>
@@ -644,20 +646,22 @@ function vEnv(){
   ${eSeg==='lic'?(LA.length?`<select id="elic">${LA.map(l=>`<option value="${l.id}" ${l.id===eLic?'selected':''}>${esc(l.em)} · cierra ${fd(l.cierre)}</option>`).join('')}</select>`:'<span class="sub">No hay licitaciones abiertas: cargalas en Licitaciones.</span>'):''}
   ${eSeg.startsWith('cob')&&MK&&MK.fa?(()=>{const C={};for(const r of cobGrupo()){const e=emiDe(r),z=C[e]||(C[e]={n:new Set(),m:0,f:r.f});z.n.add(r.c);z.m+=r.cu+r.am;if(r.f>z.f)z.f=r.f}const O=Object.entries(C).sort((a,b)=>b[1].m-a[1].m);if(eTk&&!C[eTk])eTk='';return`<select id="etk"><option value="">Todos los bonos (${O.length})</option>${O.map(([e,z])=>`<option value="${esc(e)}" ${e===eTk?'selected':''}>${esc(e)} · ${fd(z.f)} · ${z.n.size} ${z.n.size===1?'cliente':'clientes'} · ${usd(z.m)}</option>`).join('')}</select><span class="sub">${eSeg==='cobp'?'Pagos de los últimos 10 días (las ONs se acreditan con 2 a 5 días de demora)':'Pagos de los próximos 7 días'}</span>`})():''}
   ${eSeg==='tk'?(()=>{const T={};for(const p of LL().pos){const t=String(p.t).toUpperCase();if(p.a>=1&&clasif(t).g!=='liq')T[t]=(T[t]||0)+1}return`<input type="text" id="etki" list="etkl" placeholder="Ticker (ej. PLTR, EAC4O)" value="${esc(eTkI)}" style="width:220px"><datalist id="etkl">${Object.entries(T).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`<option value="${t}">${esc((MK&&MK.nm&&MK.nm[t])||'')} · ${n} clientes</option>`).join('')}</datalist><span class="sub">Todos los clientes que tienen ese instrumento en el listado</span>`})():''}
+  ${eSeg==='bie'?`<div class="seg" id="evar">${[['std','Estándar'],['jov','Joven / primera vez'],['exp','Con experiencia']].map(([k,t])=>`<button data-k="${k}" class="${eVar===k?'on':''}">${t}</button>`).join('')}</div><input type="search" id="ebus" placeholder="Buscar otro cliente" value="${esc(eBus)}" style="min-width:220px"><span class="sub">${eBus.trim()?'Resultados de la búsqueda':'Fichas con alta en los últimos 45 días; los que ya tienen un contacto registrado quedan sin tildar'}</span>`:''}
   ${eSeg==='man'?`<input type="search" id="ebus" placeholder="Buscar cliente" value="${esc(eBus)}" style="min-width:240px">`:''}</div>
   <h2>2 · Mensaje <span>· {nombre} {monto} {fecha} {detalle}${eSeg==='tk'?' {instrumento}':''}${eSeg==='liq'?' {estado}':''}${eSeg==='lic'?' {licitacion} {cierre}':''} se completan solos para cada cliente</span></h2>
-  <textarea id="etpl" rows="${eSeg==='liq'?7:3}">${esc(tpl)}</textarea>
-  <div class="controls" style="margin-top:8px"><label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mute)"><input type="checkbox" id="esg" ${eSegD?'checked':''}> Esperar respuesta: recordarme en 3 días</label>${eTpl[eSeg]!=null?'<button class="btnl sm" id="erst">Volver al mensaje original</button>':''}</div>
+  <textarea id="etpl" rows="${eSeg==='liq'||eSeg==='bie'?8:3}">${esc(tpl)}</textarea>
+  <div class="controls" style="margin-top:8px"><label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mute)"><input type="checkbox" id="esg" ${eSegD?'checked':''}> Esperar respuesta: recordarme en 3 días</label>${eTpl[eSeg+(eSeg==='bie'?eVar:'')]!=null?'<button class="btnl sm" id="erst">Volver al mensaje original</button>':''}</div>
   <h2>3 · Enviar <span>· ${nf(nS)} de ${nf(A.length)} enviados${G.length>A.length?` · ${nf(G.length-A.length)} sin tildar`:''}</span></h2>
   <div class="controls"><button class="btnp" id="enx" ${sig?'':'disabled'}>${sig?`Enviar siguiente: ${esc(nomC(sig.c))}`:A.length?'Listo, no quedan pendientes':'No hay clientes en este grupo'}</button><div style="flex:1;max-width:420px;height:8px;background:var(--panel2);border-radius:4px;overflow:hidden"><div style="height:8px;width:${A.length?(nS/A.length*100).toFixed(1):0}%;background:var(--green)"></div></div></div>
   ${G.length?`<div class="tw" style="max-height:58vh"><table><thead><tr><th style="width:36px"></th><th>Cliente</th><th class="n">${eSeg==='liq'||eSeg==='lic'?'Disponible US$':eSeg.startsWith('cob')?'Cobro US$':'AUM US$'}</th><th>Teléfono</th><th>Mensaje</th><th></th></tr></thead><tbody>${G.map(r=>{const t=tel(r.c),m=eTexto(tpl,r.c,r.x);return`<tr data-c="${r.c}" class="${S[r.c]?'tdone':''}"><td><input type="checkbox" class="einc" data-c="${r.c}" ${inc(r)?'checked':''}></td><td class="l"><b>${esc(nomC(r.c))}</b> <span class="m">${r.c}</span></td><td class="n">${r.m?nf(r.m):'—'}</td><td>${t?`<span class="m">+${t}</span>`:`<input type="text" class="etel" data-c="${r.c}" placeholder="Agregar teléfono" style="width:150px">`}</td><td class="l" style="white-space:normal;max-width:520px;font-size:12px;color:#c3cbe2">${esc(m)}</td><td>${S[r.c]?`<span class="pl g">enviado</span>`:`<button class="btnl sm esend" data-c="${r.c}" ${t?'':'disabled'}>Enviar</button>`}</td></tr>`}).join('')}</tbody></table></div>`:`<div class="empty">${eSeg==='cobp'?'Nadie cobró cupones en los últimos 7 días.':eSeg==='cobf'?'Nadie cobra cupones en los próximos 7 días.':eSeg==='inf'?'No hay informes generados pendientes de envío. Generalos desde Tareas.':'No hay clientes en este grupo.'}</div>`}`;
   el.querySelectorAll('#eseg button').forEach(b=>b.onclick=()=>{eSeg=b.dataset.k;eTk='';vEnv()});
+  el.querySelectorAll('#evar button').forEach(b=>b.onclick=()=>{eVar=b.dataset.k;vEnv()});
   if($('#etki'))$('#etki').onchange=e=>{eTkI=e.target.value.trim().toUpperCase();vEnv()};
   if($('#etk'))$('#etk').onchange=e=>{eTk=e.target.value;vEnv()};
   if($('#elic'))$('#elic').onchange=e=>{eLic=e.target.value;vEnv()};
   if($('#ebus'))$('#ebus').oninput=e=>{eBus=e.target.value;const p=e.target.selectionStart;vEnv();const i=$('#ebus');i.focus();i.setSelectionRange(p,p)};
-  $('#etpl').onchange=e=>{eTpl[eSeg]=e.target.value;vEnv()};
-  if($('#erst'))$('#erst').onclick=()=>{delete eTpl[eSeg];vEnv()};
+  $('#etpl').onchange=e=>{eTpl[eSeg+(eSeg==='bie'?eVar:'')]=e.target.value;vEnv()};
+  if($('#erst'))$('#erst').onclick=()=>{delete eTpl[eSeg+(eSeg==='bie'?eVar:'')];vEnv()};
   $('#esg').onchange=e=>{eSegD=e.target.checked?3:0};
   el.querySelectorAll('.einc').forEach(i=>{i.onclick=e=>e.stopPropagation();i.onchange=()=>{sel[i.dataset.c]=i.checked;vEnv()}});
   el.querySelectorAll('.etel').forEach(i=>{i.onclick=e=>e.stopPropagation();i.onchange=async()=>{const c=i.dataset.c,v=i.value.trim();if(!telWa(v))return toast('Ese teléfono no parece válido');const f=D.clientes[c];if(!f)return toast('Este cliente no tiene ficha: creala desde Clientes');f.tel=v;f.mod=new Date().toISOString();await guardar();toast('Teléfono guardado');vEnv()}});
@@ -1280,7 +1284,7 @@ function vHoy(){
   el.querySelectorAll('tr[data-c]').forEach(r=>r.onclick=()=>ficha(r.dataset.c));
 }
 
-const WA_T={gen:'Saludo',cob:'Cobro de renta',liq:'Plata disponible',lic:'Licitación',inf:'Informe listo',rea:'Reactivar cuenta'};
+const WA_T={gen:'Saludo',cob:'Cobro de renta',liq:'Plata disponible',lic:'Licitación',inf:'Informe listo',rea:'Reactivar cuenta',bie:'Bienvenida'};
 let hSin=60;
 function contactos(c){if(!D.contactos)D.contactos={};return D.contactos[c]||[]}
 function ultimo(c){const L=contactos(c);return L.length?L.reduce((a,b)=>a.f>=b.f?a:b).f:''}
@@ -1296,6 +1300,7 @@ function textoWa(tipo,n,x){
   const h=`Hola ${n||''}, ¿cómo estás?`.replace(' ,',',');
   if(tipo==='cob')return`${h} ${x&&x.f?`El ${fd(x.f)}`:'En estos días'} se acredita ${x&&x.det?x.det:'una renta de tus bonos'}${x&&x.m?` por ${usd(x.m)}`:''}. Si te parece, vemos juntos qué hacer con ese dinero.`;
   if(tipo==='liq')return liqTxt(n).replace('{monto}',montoLiq(x,true)||'dinero').replace('{estado}',liqEstado(x));
+  if(tipo==='bie')return EBIE.std.replace('{nombre}',n||'');
   if(tipo==='lic')return x&&x.e?`${h} Abrió la licitación de ${x.e}${x.tasa?` (${x.tasa})`:''} en ${String(x.mon||'dólares').toLowerCase()}, cierra el ${fd(x.cierre)}. Si te interesa, te paso los detalles y vemos si encaja en tu cartera.`:`${h} Abrió una licitación que te puede interesar. Si te parece, te paso los detalles.`;
   if(tipo==='rea')return`${h} Hace un tiempo abriste tu cuenta y no llegamos a arrancar con las inversiones. Si te interesa, te cuento qué alternativas hay hoy según lo que estés buscando, sin compromiso.`;
   if(tipo==='inf')return`${h} Te preparé la revisión de tu cartera con el resultado del período. Si te parece, te la envío y la vemos cuando puedas.`;
