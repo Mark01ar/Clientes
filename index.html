@@ -142,6 +142,10 @@ a{color:var(--acc)}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--acc);color:#000;font-weight:700;font-size:12.5px;padding:9px 16px;z-index:70;display:none}
 .tcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
 .tcard{background:var(--panel2);border:1px solid var(--line);border-top:3px solid #3a4a7a;padding:14px 16px;cursor:pointer;transition:border-color .15s}
+.fun{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:14px}
+.fun button{background:var(--panel2);border:1px solid var(--line);border-left:3px solid #3a4a7a;color:var(--txt);padding:10px 12px;text-align:left;cursor:pointer;font:inherit}
+.fun button b{display:block;font-size:20px;font-family:var(--mono)}.fun button span{font-size:11.5px;color:var(--mute)}
+.fun button.on{border-left-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}.fun button i{font-style:normal;color:var(--green);font-size:11.5px;margin-left:6px}
 .tcard:hover{border-color:var(--bd)}.tcard.on{border-top-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
 .tcard .th b{display:block;color:#fff;font-size:15px}.tcard .th span{color:var(--mute);font-size:12px}
 .tcard .tn{margin-top:10px;color:var(--mute);font-size:12.5px}.tcard .tn b{font-family:var(--mono);font-size:26px;color:#fff;font-weight:600;margin-right:4px}
@@ -612,7 +616,7 @@ async function postEnvio(c,tp,x,segDias){
   await registrar(c,'WhatsApp',WA_T[tp]||'Mensaje');await cerrarSegs(c);
   if(segDias)await nuevoSeg(c,(WA_T[tp]||'Mensaje')+(tp==='lic'&&x&&x.e?' '+x.e:''),segDias);
   if(tp==='lic'&&x&&x.id){const l=lics().find(z=>z.id===x.id);if(l){const o=(l.of||(l.of={}))[c]||(l.of[c]={});if(!o.e){o.e='ofrecido';o.f=hoy()}await guardar()}}
-  if(tp==='rea')await marcar(TK_R,c,'hecho',hoy());if(tp==='liq')await marcar(TK_L,c,'hecho',hoy());if(tp==='inf')await marcar(TK_A,c,'env',hoy());
+  if(tp==='rea'||tp==='act')await marcar(TK_R,c,'hecho',hoy());if(tp==='liq')await marcar(TK_L,c,'hecho',hoy());if(tp==='inf')await marcar(TK_A,c,'env',hoy());
 }
 let eAct='mira',eVar='std',eTk='',eSeg='cobp',eLic=null,eTpl={},eSent={},eBus='',eChk={},eSegD=3;
 const EBIE={std:'Hola {nombre}, ¿cómo estás? Soy Marcos Racimo, tu asesor financiero en Balanz. Tu cuenta ya está activa (y el asesoramiento no tiene costo, por si te lo preguntabas).\n\nPodés consultarme lo que necesites por acá: qué conviene según tu objetivo, cómo operar o el análisis de algún activo. Trabajo con herramientas de análisis propias, sigo de cerca las carteras de mis clientes y te mando un resumen periódico de cómo vienen tus inversiones.\n\nSi ya tenías algo pensado, contame la idea y lo vemos juntos. Y si recién arrancás, también: lo armamos de cero, a tu ritmo.\n\nCuando quieras, charlamos. ¡Bienvenido/a!',jov:'Buenas {nombre}! Soy Marcos Racimo, tu asesor en Balanz. Ya tenés la cuenta activa 🙌 (y el asesoramiento es sin cargo, por si te lo preguntabas).\n\nCualquier duda, por más básica que parezca, me escribís por acá: cómo arrancar, cómo comprar, qué conviene. Uso herramientas de análisis propias y hago seguimiento de las carteras, así que no vas a estar solo/a.\n\nSi ya tenías algo en mente, traémelo y lo vemos. Y si arrancás de cero, mejor: lo armamos juntos, paso a paso.\n\nAbrazo!',exp:'Buen día {nombre}, ¿cómo está? Soy Marcos Racimo, su asesor financiero en Balanz. Le confirmo que la cuenta ya está activa (y el asesoramiento no tiene costo, por si se lo preguntaba).\n\nQuedo a disposición para lo que necesite: estrategia de cartera, análisis de renta fija y acciones, licitaciones u operaciones puntuales. Trabajo con herramientas de análisis propias y hago un seguimiento periódico de cada cartera.\n\nSi ya tiene una idea o una estrategia en marcha, con gusto la revisamos juntos.\n\nSaludos cordiales.'};
@@ -1318,6 +1322,7 @@ function textoWa(tipo,n,x){
   if(tipo==='liq')return liqTxt(n).replace('{monto}',montoLiq(x,true)||'dinero').replace('{estado}',liqEstado(x));
   if(tipo==='bie')return EBIE.std.replace('{nombre}',n||'');
   if(tipo==='lic')return x&&x.e?`${h} Abrió la licitación de ${x.e}${x.tasa?` (${x.tasa})`:''} en ${String(x.mon||'dólares').toLowerCase()}, cierra el ${fd(x.cierre)}. Si te interesa, te paso los detalles y vemos si encaja en tu cartera.`:`${h} Abrió una licitación que te puede interesar. Si te parece, te paso los detalles.`;
+  if(tipo==='act'){const k=x&&x.et&&ETPL['act'+x.et]?'act'+x.et:'actnoop';return ETPL[k].replace(/\{nombre\}/g,n||'').replace(' ,',',')}
   if(tipo==='rea')return`${h} Hace un tiempo abriste tu cuenta y no llegamos a arrancar con las inversiones. Si te interesa, te cuento qué alternativas hay hoy según lo que estés buscando, sin compromiso.`;
   if(tipo==='inf')return`${h} Te preparé la revisión de tu cartera con el resultado del período. Si te parece, te la envío y la vemos cuando puedas.`;
   return`${h} `;
@@ -1356,7 +1361,19 @@ function sinContacto(){
 function wireWa(root){root.querySelectorAll('.wa').forEach(b=>b.onclick=e=>{e.stopPropagation();waModal(b.dataset.c,b.dataset.t,b.dataset.x?JSON.parse(b.dataset.x):null)})}
 
 const TK_A='anual-2026',TK_R='react-2026',TK_L='liq',LIQ_ARS=50000,LIQ_D=7;
-let tVis='anual',tFil='pend',tBus='',tMin=0;
+let tVis='anual',tFil='pend',tBus='',tMin=0,tEt='';
+const ETAPAS=[['nolog','Nunca entró','Tiene la cuenta abierta y nunca ingresó'],['noop','Entra y no opera','Ingresó alguna vez y nunca hizo una operación'],['vacia','Quedó sin saldo','Operó alguna vez y hoy tiene menos de US$ 100'],['quieta','Con saldo, quieta','Más de US$ 100 sin operar hace +180 días o sin entrar hace +90']];
+const TEMP={cal:['Caliente','r','entró en los últimos 7 días'],tib:['Tibia','w','entró en los últimos 30 días'],fri:['Fría','b','hace más de 30 días o nunca']};
+function etapaDe(a){const dl=actDias(a.log),dop=actDias(a.op);if(!a.log)return'nolog';if(!a.op)return'noop';if(a.aum<100)return'vacia';if(dop>180||dl>90)return'quieta';return''}
+function listaActiv(){
+  if(!D.act)return null;
+  return Object.entries(D.act.m).filter(([c])=>!(D.clientes[c]&&/cerrada/i.test(D.clientes[c].estado||''))).map(([c,a])=>{
+    const et=etapaDe(a);if(!et)return null;
+    const dl=actDias(a.log),tp=dl==null?'fri':dl<=7?'cal':dl<=30?'tib':'fri',t=tarea(TK_R,c)||{},u=[ultimo(c),t.hecho||''].sort().pop(),volvio=!!(u&&a.log&&a.log>u),rec=!!(u&&diasDesde(u)<=30&&!volvio);
+    return{c,a,et,tp,dl,u,volvio,rec,t,nom:nomC(c),tel:telWa((D.clientes[c]||{}).tel)};
+  }).filter(Boolean);
+}
+function ordenActiv(a,b){const o={cal:0,tib:1,fri:2};return(b.volvio-a.volvio)||(a.rec-b.rec)||(o[a.tp]-o[b.tp])||((a.dl??1e9)-(b.dl??1e9))||(b.a.aum-a.a.aum)}
 function tarea(k,c){if(!D.tareas)D.tareas={};const T=D.tareas[k]||(D.tareas[k]={});return T[c]||null}
 async function marcar(k,c,campo,val){if(!D.tareas)D.tareas={};const T=D.tareas[k]||(D.tareas[k]={});const o=T[c]||(T[c]={});if(val)o[campo]=val;else delete o[campo];if(!Object.keys(o).length)delete T[c];await guardar()}
 function listaAnual(){return filas().filter(x=>x.fondos&&x.aum>=tMin&&!(x.f&&/cerrada/i.test(x.f.estado||''))).map(x=>({x,t:tarea(TK_A,x.c)||{}}))}
@@ -1369,20 +1386,38 @@ function listaLiq(){
 }
 function liqHecho(r){return!!(r.t.hecho&&r.t.hecho>=r.desde)}
 function vTar(){
-  const el=$('#vtar'),A=listaAnual(),Rr=listaReact(),LQ=listaLiq();
-  const nA=A.filter(r=>r.t.env).length,nR=Rr.filter(r=>r.t.hecho).length,nL=LQ.filter(liqHecho).length;
+  const el=$('#vtar'),A=listaAnual(),AC=listaActiv(),Rr=AC||listaReact(),LQ=listaLiq();
+  const nA=A.filter(r=>r.t.env).length,nR=AC?AC.filter(r=>r.rec).length:Rr.filter(r=>r.t.hecho).length,nL=LQ.filter(liqHecho).length;
   const card=(k,tit,sub,n,N,on)=>`<div class="tcard ${on?'on':''}" data-v="${k}"><div class="th"><b>${tit}</b><span>${sub}</span></div><div class="tn"><b>${nf(n)}</b> de ${nf(N)}</div><div class="tbar"><i style="width:${N?(n/N*100).toFixed(1):0}%"></i></div><div class="tp">${N?nf(n/N*100,0):0}% completado · faltan ${nf(N-n)}</div></div>`;
-  el.innerHTML=`<div class="tcards">${card('anual','Informe anual 2026','Enviar la revisión de cartera a cada cliente activo',nA,A.length,tVis==='anual')}${card('react','Reactivar cuentas','Contactar a los clientes con cuenta abierta y sin fondos',nR,Rr.length,tVis==='react')}${card('liq','Plata sin invertir','Hablarle a quien tiene más de $ 50.000 (o su equivalente en dólares) líquidos hace más de 7 días',nL,LQ.length,tVis==='liq')}</div>
+  el.innerHTML=`<div class="tcards">${card('anual','Informe anual 2026','Enviar la revisión de cartera a cada cliente activo',nA,A.length,tVis==='anual')}${AC?card('react','Activar cuentas','Clientes que nunca entraron, entran y no invierten o quedaron sin saldo · contactados en los últimos 30 días',nR,Rr.length,tVis==='react'):card('react','Reactivar cuentas','Contactar a los clientes con cuenta abierta y sin fondos',nR,Rr.length,tVis==='react')}${card('liq','Plata sin invertir','Hablarle a quien tiene más de $ 50.000 (o su equivalente en dólares) líquidos hace más de 7 días',nL,LQ.length,tVis==='liq')}</div>
+  ${tVis==='react'&&AC?`<div class="fun" id="tfun"><button data-e="" class="${tEt===''?'on':''}"><b>${nf(AC.length)}</b><span>Todas las etapas</span>${AC.filter(r=>r.volvio).length?`<i>${AC.filter(r=>r.volvio).length} volvieron a entrar</i>`:''}</button>${ETAPAS.map(([k,t,d])=>{const R=AC.filter(r=>r.et===k),h=R.filter(r=>r.tp==='cal').length;return`<button data-e="${k}" class="${tEt===k?'on':''}" title="${esc(d)}"><b>${nf(R.length)}</b><span>${t}</span>${h?`<i>🔥 ${h}</i>`:''}</button>`}).join('')}</div><p class="lead" style="margin:6px 0 0">Actividad al ${fd(D.act.f)}. Primero los que volvieron a entrar después de tu mensaje, después los más calientes; los que contactaste en los últimos 30 días quedan en Hechos.</p>`:''}
   <div class="controls" style="margin-top:14px"><div class="seg" id="tf">${[['pend','Pendientes'],['hech','Hechos'],['todos','Todos']].map(([k,t])=>`<button data-f="${k}" class="${tFil===k?'on':''}">${t}</button>`).join('')}</div>
   ${tVis==='anual'?`<div class="seg" id="tm">${[[0,'Todos los montos'],[1000,'Más de US$ 1.000']].map(([k,t])=>`<button data-m="${k}" class="${tMin===k?'on':''}">${t}</button>`).join('')}</div>`:''}
   <input type="search" id="tq" placeholder="Buscar nombre o comitente" value="${esc(tBus)}" style="min-width:240px;flex:1;max-width:380px"></div><div id="ttbl"></div>`;
   el.querySelectorAll('.tcard').forEach(b=>b.onclick=()=>{tVis=b.dataset.v;vTar()});
   el.querySelectorAll('#tf button').forEach(b=>b.onclick=()=>{tFil=b.dataset.f;vTar()});
+  el.querySelectorAll('#tfun button').forEach(b=>b.onclick=()=>{tEt=b.dataset.e;vTar()});
   el.querySelectorAll('#tm button').forEach(b=>b.onclick=()=>{tMin=+b.dataset.m;vTar()});
   $('#tq').oninput=e=>{tBus=e.target.value;tTabla()};
   tTabla();
 }
+function tActiv(){
+  const q=norm(tBus);
+  let F=listaActiv().filter(r=>!tEt||r.et===tEt);
+  F=F.filter(r=>tFil==='todos'||(tFil==='pend'&&!r.rec)||(tFil==='hech'&&r.rec));
+  if(q)F=F.filter(r=>norm(r.c+' '+r.nom).includes(q));
+  F.sort(ordenActiv);
+  const dd=n=>n==null?'nunca':n<=0?'hoy':'hace '+nf(n)+' d',EN=Object.fromEntries(ETAPAS.map(e=>[e[0],e[1]]));
+  const row=r=>`<tr class="${r.rec?'tdone':''}" data-c="${r.c}"><td><label class="tck"><input type="checkbox" data-c="${r.c}" ${r.rec?'checked':''}><span></span></label></td><td class="l"><b>${esc(r.nom)}</b> <span class="m">${r.c}</span>${r.volvio?' <span class="pl g">entró después de tu mensaje</span>':''}</td><td>${EN[r.et]}</td><td><span class="pl ${TEMP[r.tp][1]}" title="${TEMP[r.tp][2]}">${r.tp==='cal'?'🔥 ':''}${TEMP[r.tp][0]}</span></td><td class="n">${dd(r.dl)}</td><td class="n">${dd(actDias(r.a.op))}</td><td class="n">${r.a.aum>=1?nf(r.a.aum):'—'}</td><td>${r.tel?'<span class="pl g">sí</span>':'<span class="pl">no</span>'}</td><td>${r.u?fd(r.u):'<span class="m">—</span>'}</td><td><button class="btnl sm wa" data-c="${r.c}" data-t="act" data-x="${esc(JSON.stringify({et:r.et}))}">WhatsApp</button></td></tr>`;
+  $('#ttbl').innerHTML=F.length?`<div class="tw" style="max-height:62vh"><table><thead><tr><th style="width:44px"></th><th>Cliente</th><th>Etapa</th><th>Temperatura</th><th class="n">Último ingreso</th><th class="n">Última operación</th><th class="n">AUM US$</th><th>Teléfono</th><th>Tu último contacto</th><th></th></tr></thead><tbody>${F.map(row).join('')}</tbody></table></div><p class="lead" style="margin-top:8px">${nf(F.length)} clientes · El WhatsApp trae el mensaje de su etapa y al enviarlo se tilda solo. Si vuelve a entrar después de tu mensaje, reaparece arriba como pendiente.</p>`:`<div class="empty">${tFil==='pend'?'No quedan pendientes. ✓':'No hay clientes para mostrar.'}</div>`;
+  const T=$('#ttbl');
+  T.querySelectorAll('.tck input').forEach(i=>{i.onclick=e=>e.stopPropagation();i.onchange=async()=>{await marcar(TK_R,i.dataset.c,'hecho',i.checked?hoy():null);vTar()}});
+  T.querySelectorAll('.tck').forEach(l=>l.onclick=e=>e.stopPropagation());
+  T.querySelectorAll('tr[data-c]').forEach(r=>r.onclick=()=>ficha(r.dataset.c));
+  wireWa(T);
+}
 function tTabla(){
+  if(tVis==='react'&&D.act)return tActiv();
   const q=norm(tBus),an=tVis==='anual',lq=tVis==='liq';
   let F=an?listaAnual():lq?listaLiq():listaReact();
   const done=r=>an?!!r.t.env:lq?liqHecho(r):!!r.t.hecho;
