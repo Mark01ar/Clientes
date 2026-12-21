@@ -146,7 +146,16 @@ a{color:var(--acc)}
 .fun button{background:var(--panel2);border:1px solid var(--line);border-left:3px solid #3a4a7a;color:var(--txt);padding:10px 12px;text-align:left;cursor:pointer;font:inherit}
 .fun button b{display:block;font-size:20px;font-family:var(--mono)}.fun button span{font-size:11.5px;color:var(--mute)}
 .fun button.on{border-left-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}.fun button i{font-style:normal;color:var(--green);font-size:11.5px;margin-left:6px}
-.tcard:hover{border-color:var(--bd)}.tcard.on{border-top-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.tcard:hover{border-color:var(--bd)}
+.cnl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.cnl button{background:var(--panel2);border:1px solid var(--line);border-top:3px solid #3a4a7a;color:var(--txt);padding:14px 16px;text-align:left;cursor:pointer;font:inherit}
+.cnl button b{display:block;font-size:16px;margin-bottom:3px}.cnl button span{font-size:12px;color:var(--mute)}
+.cnl button.on{border-top-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.mgr{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:6px 0 4px}
+.mgr button{background:var(--panel2);border:1px solid var(--line);border-left:3px solid #3a4a7a;color:var(--txt);padding:9px 11px;text-align:left;cursor:pointer;font:inherit}
+.mgr button b{font-family:var(--mono);font-size:17px;margin-right:6px}.mgr button span{font-size:12px;color:var(--mute)}
+.mgr button.on{border-left-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.mprev{background:#fff;border-radius:6px;padding:0;max-height:460px;overflow:auto}.tcard.on{border-top-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
 .tcard .th b{display:block;color:#fff;font-size:15px}.tcard .th span{color:var(--mute);font-size:12px}
 .tcard .tn{margin-top:10px;color:var(--mute);font-size:12.5px}.tcard .tn b{font-family:var(--mono);font-size:26px;color:#fff;font-weight:600;margin-right:4px}
 .tbar{height:8px;background:#0a1026;border:1px solid var(--line);margin-top:8px}.tbar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),#f3d27a)}
@@ -618,9 +627,11 @@ async function postEnvio(c,tp,x,segDias){
   if(tp==='lic'&&x&&x.id){const l=lics().find(z=>z.id===x.id);if(l){const o=(l.of||(l.of={}))[c]||(l.of[c]={});if(!o.e){o.e='ofrecido';o.f=hoy()}await guardar()}}
   if(tp==='rea'||tp==='act')await marcar(TK_R,c,'hecho',hoy());if(tp==='liq')await marcar(TK_L,c,'hecho',hoy());if(tp==='inf')await marcar(TK_A,c,'env',hoy());
 }
-let eAct='mira',eVar='std',eTk='',eSeg='cobp',eLic=null,eTpl={},eSent={},eBus='',eChk={},eSegD=3;
+let eCanal='wa',mSeg='rea',mGr='',mTpl={},mMod='html',
+eAct='mira',eVar='std',eTk='',eSeg='cobp',eLic=null,eTpl={},eSent={},eBus='',eChk={},eSegD=3;
 const EBIE={std:'Hola {nombre}, ¿cómo estás? Soy Marcos Racimo, tu asesor financiero en Balanz. Tu cuenta ya está activa (y el asesoramiento no tiene costo, por si te lo preguntabas).\n\nPodés consultarme lo que necesites por acá: qué conviene según tu objetivo, cómo operar o el análisis de algún activo. Trabajo con herramientas de análisis propias, sigo de cerca las carteras de mis clientes y te mando un resumen periódico de cómo vienen tus inversiones.\n\nSi ya tenías algo pensado, contame la idea y lo vemos juntos. Y si recién arrancás, también: lo armamos de cero, a tu ritmo.\n\nCuando quieras, charlamos. ¡Bienvenido/a!',jov:'Buenas {nombre}! Soy Marcos Racimo, tu asesor en Balanz. Ya tenés la cuenta activa 🙌 (y el asesoramiento es sin cargo, por si te lo preguntabas).\n\nCualquier duda, por más básica que parezca, me escribís por acá: cómo arrancar, cómo comprar, qué conviene. Uso herramientas de análisis propias y hago seguimiento de las carteras, así que no vas a estar solo/a.\n\nSi ya tenías algo en mente, traémelo y lo vemos. Y si arrancás de cero, mejor: lo armamos juntos, paso a paso.\n\nAbrazo!',exp:'Buen día {nombre}, ¿cómo está? Soy Marcos Racimo, su asesor financiero en Balanz. Le confirmo que la cuenta ya está activa (y el asesoramiento no tiene costo, por si se lo preguntaba).\n\nQuedo a disposición para lo que necesite: estrategia de cartera, análisis de renta fija y acciones, licitaciones u operaciones puntuales. Trabajo con herramientas de análisis propias y hago un seguimiento periódico de cada cartera.\n\nSi ya tiene una idea o una estrategia en marcha, con gusto la revisamos juntos.\n\nSaludos cordiales.'};
-const ESEG=[['bie','Bienvenida','bie'],['tk','Por instrumento','gen'],['cobp','Cobraron cupón','cob'],['cobf','Cobran esta semana','cob'],['liq','Plata sin invertir','liq'],['lic','Licitación','lic'],['inf','Informe anual','inf'],['rea','Reactivar cuentas','rea'],['act','Según actividad','act'],['man','Elegir a mano','gen']];
+const ESEG=[['bie','Bienvenida','bie'],['cobp','Cobraron cupón','cob'],['liq','Plata sin invertir','liq'],['cobf','Cobran esta semana','cob'],['tk','Por instrumento','gen'],['lic','Licitación','lic'],['act','Según actividad','act'],['man','Elegir a mano','gen'],['inf','Informe anual','inf'],['rea','Reactivar cuentas','rea']];
+const ESEG_WA=['bie','cobp','liq','cobf','tk','lic','act','man'];
 const ETPL={cobp:'Hola {nombre}, ¿cómo estás? Ya se pagó {detalle} por {monto}. Si todavía no lo ves en la cuenta, puede tardar unos días en acreditarse. Si te parece, vemos juntos qué hacer con ese dinero.',
 cobf:'Hola {nombre}, ¿cómo estás? El {fecha} se paga {detalle} por {monto}; puede tardar unos días en verse en la cuenta. Si te parece, vemos juntos qué hacer con ese dinero.',
 liq:liqTxt('{nombre}'),
@@ -651,8 +662,8 @@ function eGrupo(){
   const q=norm(eBus);return[...F.values()].filter(x=>x.fondos&&(!q||norm(x.nom+' '+x.c).includes(q))).map(x=>({c:x.c,m:x.aum,x:null}));
 }
 function eTexto(tpl,c,x){x=x||{};return tpl.replace(/\{nombre\}/g,trato(c)).replace(/\{monto\}/g,eSeg==='liq'?montoLiq(x,true):x.m?usd(x.m):'').replace(/\{estado\}/g,liqEstado(x)).replace(/\{fecha\}/g,x.f?fd(x.f):'').replace(/\{detalle\}/g,x.det||'').replace(/\{licitacion\}/g,x.e?`${x.e}${x.tasa?` (${x.tasa})`:''}`:'').replace(/\{cierre\}/g,x.cierre?fd(x.cierre):'').replace(/\{instrumento\}/g,x.ins?(x.ins===eTkI?x.ins:x.ins+' ('+eTkI+')'):'')}
-function vEnv(){
-  const el=$('#venv'),L=LL();
+function vEnvWa(){
+  const el=$('#envb'),L=LL();
   if(!L){el.innerHTML='<div class="empty">Cargá el Listado de Cuentas en la pestaña Cargar datos.</div>';return}
   const tp=ESEG.find(s=>s[0]===eSeg)[2],tpl=eTpl[eSeg+(eSeg==='bie'?eVar:eSeg==='act'?eAct:'')]??(eSeg==='bie'?EBIE[eVar]:eSeg==='act'?ETPL['act'+eAct]:ETPL[eSeg]),G=eGrupo().sort((a,b)=>b.m-a.m),S=eSent[eSeg]||(eSent[eSeg]={}),sel=eChk[eSeg]||(eChk[eSeg]={});
   const tel=c=>telWa((D.clientes[c]||{}).tel),inc=r=>sel[r.c]!==undefined?sel[r.c]:(eSeg!=='man'&&!(eSeg==='bie'&&(eBus.trim()||ultimo(r.c)))&&!!tel(r.c));
@@ -660,7 +671,7 @@ function vEnv(){
   const LA=licAbiertas();
   el.innerHTML=`<p class="lead" style="margin:0 0 6px">Elegí un grupo, revisá el mensaje y tocá <b>Enviar</b> en cada cliente: se abre su chat con el texto listo y queda registrado en Contactos. Va desde tu número, uno por uno, así WhatsApp no lo toma como spam.</p>
   <h2>1 · A quién</h2>
-  <div class="controls"><div class="seg" id="eseg">${ESEG.map(([k,t])=>`<button data-k="${k}" class="${eSeg===k?'on':''}">${t}</button>`).join('')}</div>
+  <div class="controls"><div class="seg" id="eseg">${ESEG.filter(([k])=>ESEG_WA.includes(k)).map(([k,t])=>`<button data-k="${k}" class="${eSeg===k?'on':''}">${t}</button>`).join('')}</div>
   ${eSeg==='lic'?(LA.length?`<select id="elic">${LA.map(l=>`<option value="${l.id}" ${l.id===eLic?'selected':''}>${esc(l.em)} · cierra ${fd(l.cierre)}</option>`).join('')}</select>`:'<span class="sub">No hay licitaciones abiertas: cargalas en Licitaciones.</span>'):''}
   ${eSeg.startsWith('cob')&&MK&&MK.fa?(()=>{const C={};for(const r of cobGrupo()){const e=emiDe(r),z=C[e]||(C[e]={n:new Set(),m:0,f:r.f});z.n.add(r.c);z.m+=r.cu+r.am;if(r.f>z.f)z.f=r.f}const O=Object.entries(C).sort((a,b)=>b[1].m-a[1].m);if(eTk&&!C[eTk])eTk='';return`<select id="etk"><option value="">Todos los bonos (${O.length})</option>${O.map(([e,z])=>`<option value="${esc(e)}" ${e===eTk?'selected':''}>${esc(e)} · ${fd(z.f)} · ${z.n.size} ${z.n.size===1?'cliente':'clientes'} · ${usd(z.m)}</option>`).join('')}</select><span class="sub">${eSeg==='cobp'?'Pagos de los últimos 10 días (las ONs se acreditan con 2 a 5 días de demora)':'Pagos de los próximos 7 días'}</span>`})():''}
   ${eSeg==='tk'?(()=>{const T={};for(const p of LL().pos){const t=String(p.t).toUpperCase();if(p.a>=1&&clasif(t).g!=='liq')T[t]=(T[t]||0)+1}return`<input type="text" id="etki" list="etkl" placeholder="Ticker (ej. PLTR, EAC4O)" value="${esc(eTkI)}" style="width:220px"><datalist id="etkl">${Object.entries(T).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`<option value="${t}">${esc((MK&&MK.nm&&MK.nm[t])||'')} · ${n} clientes</option>`).join('')}</datalist><span class="sub">Todos los clientes que tienen ese instrumento en el listado</span>`})():''}
@@ -689,6 +700,75 @@ function vEnv(){
   el.querySelectorAll('.esend').forEach(b=>b.onclick=e=>{e.stopPropagation();enviar(b.dataset.c)});
   if(sig)$('#enx').onclick=()=>enviar(sig.c);
   el.querySelectorAll('tr[data-c]').forEach(r=>r.onclick=()=>ficha(r.dataset.c));
+}
+const MTPL={
+mira:['¿Te ayudo a dar el primer paso?','Hola, ¿cómo estás?\n\nVi que estuviste entrando a tu cuenta estos días. Si estás pensando en invertir, te puedo armar una propuesta simple según lo que busques: plazo, objetivo y cuánto riesgo te sentís cómodo de tomar.\n\nSi te interesa, respondeme este mail o escribime por WhatsApp y lo vemos juntos.'],
+noop:['Tu cuenta ya está lista para invertir','Hola, ¿cómo estás?\n\nTu cuenta ya está lista para operar. Si te interesa, te cuento cómo hacer tu primera inversión y qué alternativas hay hoy según lo que estés buscando, sin compromiso.\n\nHay opciones en dólares con muy bajo riesgo para arrancar de a poco, y otras para hacer crecer el ahorro a largo plazo.\n\nCualquier duda, respondeme este mail o escribime por WhatsApp.'],
+nolog:['Tu cuenta ya está abierta','Hola, ¿cómo estás?\n\nTu cuenta ya está abierta y lista para usar. Si te sirve, te paso cómo ingresar por primera vez y te ayudo a dejarla configurada.\n\nCualquier duda, por más básica que parezca, respondeme este mail o escribime por WhatsApp.'],
+vacia:['Ideas para volver a invertir','Hola, ¿cómo estás?\n\nHace un tiempo que no tenés inversiones en la cuenta. Si te interesa, te cuento qué alternativas hay hoy y vemos si alguna encaja con lo que buscás.\n\nRespondeme este mail o escribime por WhatsApp cuando te quede cómodo.'],
+quieta:['¿Revisamos tu cartera?','Hola, ¿cómo estás?\n\nHace unos meses que tu cartera no tiene movimientos. Si te parece, la revisamos juntos y vemos si hay algo para mejorar o aprovechar del contexto actual.\n\nRespondeme este mail o escribime por WhatsApp y coordinamos.'],
+dorm:['¿Cómo vienen tus inversiones?','Hola, ¿cómo estás?\n\nHace un tiempo que no hablamos de tus inversiones. Si te parece, te cuento cómo vienen y vemos si hay algo para ajustar.\n\nRespondeme este mail o escribime por WhatsApp cuando quieras.'],
+sinf:['Tu cuenta ya está activa','Hola, ¿cómo estás?\n\nHace un tiempo abriste tu cuenta y no llegamos a arrancar con las inversiones. Si te interesa, te cuento qué alternativas hay hoy según lo que estés buscando, sin compromiso.\n\nRespondeme este mail o escribime por WhatsApp.'],
+inf:['Tu revisión de cartera','Hola {nombre}, ¿cómo estás?\n\nTe preparé la revisión de tu cartera con el resultado del período y el contexto del mercado. Te la adjunto en este mail.\n\nSi te parece, la vemos juntos cuando puedas. Cualquier duda, respondeme este mail o escribime por WhatsApp.']};
+const WA_LINK='https://wa.me/5491173561645';
+function vEnv(){
+  const el=$('#venv');
+  el.innerHTML=`<div class="cnl"><button data-c="wa" class="${eCanal==='wa'?'on':''}"><b>WhatsApp</b><span>Bienvenida, cobraron cupón, plata sin invertir y más · uno por uno desde tu número</span></button><button data-c="mail" class="${eCanal==='mail'?'on':''}"><b>Mail</b><span>Reactivar cuentas e informe anual · mails agrupados para copiar y mandar</span></button></div><div id="envb"></div>`;
+  el.querySelectorAll('.cnl button').forEach(b=>b.onclick=()=>{eCanal=b.dataset.c;vEnv()});
+  if(eCanal==='wa')vEnvWa();else vEnvMail();
+}
+function mailDe(c){return limpiaMail((D.clientes[c]||{}).email)}
+function mGrupos(){
+  if(D.act){const G=ACTG.map(([k,t])=>{const R=actGrupo(k).filter(r=>!(r.a.aum>=100)||k==='quieta'||k==='dorm').map(r=>r.c);return{k,t,cs:R}});return G}
+  return[{k:'sinf',t:'Cuenta abierta sin fondos',cs:listaReact().filter(r=>!r.t.hecho).map(r=>r.x.c)}];
+}
+function mHtml(asunto,cuerpo){
+  const p=esc(cuerpo).split(/\n\n+/).map(x=>`<p style="margin:0 0 14px;font-size:15px;line-height:1.55;color:#1f2937">${x.replace(/\n/g,'<br>')}</p>`).join('');
+  return`<div style="max-width:560px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;background:#ffffff"><div style="background:#0b1024;padding:18px 24px;border-radius:8px 8px 0 0"><div style="color:#d4af37;font-size:11px;letter-spacing:3px;font-weight:bold">ASESORAMIENTO FINANCIERO</div><div style="color:#ffffff;font-size:20px;font-weight:bold;margin-top:6px">${esc(asunto)}</div></div><div style="padding:22px 24px;border:1px solid #e5e7eb;border-top:0;border-radius:0 0 8px 8px">${p}<a href="${WA_LINK}" style="display:inline-block;background:#25d366;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:10px 18px;border-radius:6px">Escribime por WhatsApp</a><p style="margin:18px 0 0;font-size:14px;color:#1f2937">Saludos,<br>Marcos</p></div></div>`;
+}
+async function copiar(txt,html){try{if(html&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})])}else await navigator.clipboard.writeText(txt);return true}catch(e){const t=document.createElement('textarea');t.value=txt;document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}t.remove();return ok}}
+function vEnvMail(){
+  const el=$('#envb');
+  el.innerHTML=`<div class="controls"><div class="seg" id="mseg">${[['rea','Reactivar cuentas'],['inf','Informe anual']].map(([k,t])=>`<button data-k="${k}" class="${mSeg===k?'on':''}">${t}</button>`).join('')}</div></div><div id="mbox"></div>`;
+  el.querySelectorAll('#mseg button').forEach(b=>b.onclick=()=>{mSeg=b.dataset.k;vEnvMail()});
+  if(mSeg==='rea')mRea();else mInf();
+}
+function mRea(){
+  const box=$('#mbox'),G=mGrupos();
+  if(!G.some(g=>g.k===mGr))mGr=(G.find(g=>g.cs.some(mailDe))||G[0]).k;
+  const g=G.find(z=>z.k===mGr),con=g.cs.filter(mailDe),sin=g.cs.length-con.length,T=mTpl[mGr]||MTPL[mGr]||MTPL.sinf,asu=T[0],cue=T[1];
+  const mails=[...new Set(con.map(mailDe))];
+  box.innerHTML=`<p class="lead" style="margin:8px 0 6px">Elegí el grupo según para qué vas a escribir. El mail va a todos en copia oculta (CCO), así que el texto es general, sin nombre.${D.act?` Grupos según la actividad al ${fd(D.act.f)}.`:' Cargá el Excel de actividad para separar por etapa.'}</p>
+  <h2>1 · A quién</h2><div class="mgr">${G.map(z=>{const n=z.cs.filter(mailDe).length;return`<button data-g="${z.k}" class="${z.k===mGr?'on':''}"><b>${nf(n)}</b>${esc(z.t)}<br><span>${z.k==='sinf'?'Fichas sin fondos':ACTX[z.k]}</span></button>`}).join('')}</div>
+  <p class="lead" style="margin:4px 0 0">${nf(mails.length)} mails${sin?` · ${nf(sin)} sin mail cargado en la ficha`:''}</p>
+  <h2>2 · Mensaje</h2>
+  <div class="fg" style="grid-template-columns:1fr"><label><span>Asunto</span><input type="text" id="masu" value="${esc(asu)}"></label></div>
+  <textarea id="mcue" rows="9" style="margin-top:8px">${esc(cue)}</textarea>
+  <div class="controls" style="margin-top:8px"><div class="seg" id="mmod">${[['html','Con diseño'],['txt','Solo texto']].map(([k,t])=>`<button data-m="${k}" class="${mMod===k?'on':''}">${t}</button>`).join('')}</div>${mTpl[mGr]?'<button class="btnl sm" id="mrst">Volver al texto original</button>':''}</div>
+  ${mMod==='html'?`<div class="mprev" style="margin-top:10px"><div style="padding:16px">${mHtml(asu,cue)}</div></div>`:''}
+  <h2>3 · Enviar</h2>
+  <div class="controls"><button class="btnp" id="mcm" ${mails.length?'':'disabled'}>Copiar ${nf(mails.length)} mails (para CCO)</button><button class="btnl" id="mca">Copiar asunto</button><button class="btnl" id="mcc">Copiar mensaje</button><button class="btnl" id="mok" ${con.length?'':'disabled'}>Ya lo mandé: registrar contacto</button></div>
+  <p class="lead" style="margin-top:6px">Pegá los mails en <b>CCO</b>, el asunto y el mensaje en tu correo y mandalo. Después tocá "Ya lo mandé" para que quede registrado en cada ficha.</p>
+  ${con.length?`<div class="tw" style="max-height:38vh;margin-top:8px"><table class="nohov"><thead><tr><th>Cliente</th><th>Mail</th><th>Actividad</th><th>Último contacto</th></tr></thead><tbody>${con.map(c=>`<tr><td class="l"><b>${esc(nomC(c))}</b> <span class="m">${c}</span></td><td class="m">${esc(mailDe(c))}</td><td class="l m">${esc(actTxt(actDe(c)))}</td><td>${ultimo(c)?fd(ultimo(c)):'—'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nadie de este grupo tiene mail cargado.</div>'}`;
+  box.querySelectorAll('.mgr button').forEach(b=>b.onclick=()=>{mGr=b.dataset.g;mRea()});
+  box.querySelectorAll('#mmod button').forEach(b=>b.onclick=()=>{mMod=b.dataset.m;mRea()});
+  const save=()=>{mTpl[mGr]=[$('#masu').value,$('#mcue').value]};
+  $('#masu').onchange=()=>{save();mRea()};$('#mcue').onchange=()=>{save();mRea()};
+  if($('#mrst'))$('#mrst').onclick=()=>{delete mTpl[mGr];mRea()};
+  $('#mcm').onclick=async()=>toast(await copiar(mails.join(', '))?`${mails.length} mails copiados`:'No se pudo copiar');
+  $('#mca').onclick=async()=>toast(await copiar($('#masu').value)?'Asunto copiado':'No se pudo copiar');
+  $('#mcc').onclick=async()=>{const a=$('#masu').value,c=$('#mcue').value;toast(await copiar(c+'\n\nEscribime por WhatsApp: '+WA_LINK+'\n\nSaludos,\nMarcos',mMod==='html'?mHtml(a,c):null)?'Mensaje copiado':'No se pudo copiar')};
+  $('#mok').onclick=async()=>{if(!confirm(`¿Registrar el mail como enviado a ${con.length} clientes?`))return;if(!D.contactos)D.contactos={};const T0=hoy(),mt='Mail: '+$('#masu').value;for(const c of con){(D.contactos[c]||(D.contactos[c]=[])).push({f:T0,canal:'Mail',motivo:mt});const T=D.tareas||(D.tareas={}),R=T[TK_R]||(T[TK_R]={}),o=R[c]||(R[c]={});o.hecho=T0}await guardar();toast('Contacto registrado en '+con.length+' fichas');mRea()};
+}
+function mInf(){
+  const box=$('#mbox'),L=listaAnual().filter(r=>r.t.gen),T=mTpl.inf||MTPL.inf;
+  box.innerHTML=`<p class="lead" style="margin:8px 0 6px">El informe va adjunto a cada cliente por separado. Tocá <b>Abrir mail</b>: se abre tu correo con el destinatario, el asunto y el texto con su nombre; adjuntás el PDF y lo mandás.</p>
+  <h2>Mensaje</h2><div class="fg" style="grid-template-columns:1fr"><label><span>Asunto</span><input type="text" id="masu" value="${esc(T[0])}"></label></div><textarea id="mcue" rows="6" style="margin-top:8px">${esc(T[1])}</textarea>
+  <h2>Clientes con informe generado <span>· ${nf(L.filter(r=>r.t.env).length)} de ${nf(L.length)} enviados</span></h2>
+  ${L.length?`<div class="tw" style="max-height:52vh"><table class="nohov"><thead><tr><th>Cliente</th><th>Mail</th><th>Informe</th><th>Enviado</th><th></th></tr></thead><tbody>${L.sort((a,b)=>(!!a.t.env)-(!!b.t.env)||b.x.aum-a.x.aum).map(r=>{const m=mailDe(r.x.c);return`<tr class="${r.t.env?'tdone':''}"><td class="l"><b>${esc(r.x.nom)}</b> <span class="m">${r.x.c}</span></td><td class="m">${m?esc(m):'<span class="pl">sin mail</span>'}</td><td>${fd(r.t.gen)}</td><td>${r.t.env?`<span class="pl g">${fd(r.t.env)}</span>`:'—'}</td><td style="white-space:nowrap">${m?`<button class="btnl sm mab" data-c="${r.x.c}">Abrir mail</button> `:''}${r.t.env?'':`<button class="btnl sm mev" data-c="${r.x.c}">Marcar enviado</button>`}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No hay informes generados. Generalos desde Tareas → Informe anual.</div>'}`;
+  const save=()=>{mTpl.inf=[$('#masu').value,$('#mcue').value]};$('#masu').onchange=save;$('#mcue').onchange=save;
+  box.querySelectorAll('.mab').forEach(b=>b.onclick=async()=>{save();const c=b.dataset.c,t=mTpl.inf||MTPL.inf,body=t[1].replace(/\{nombre\}/g,trato(c))+'\n\nEscribime por WhatsApp: '+WA_LINK+'\n\nSaludos,\nMarcos';window.open('mailto:'+encodeURIComponent(mailDe(c))+'?subject='+encodeURIComponent(t[0])+'&body='+encodeURIComponent(body),'_blank','noopener');await registrar(c,'Mail',WA_T.inf);await marcar(TK_A,c,'env',hoy());mInf()});
+  box.querySelectorAll('.mev').forEach(b=>b.onclick=async()=>{await marcar(TK_A,b.dataset.c,'env',hoy());mInf()});
 }
 const NAVP={seg:'con',hoy:'sem',evo:'pan'};
 function subnav(items,act){return`<div class="subnav">${items.map(([v,t])=>`<button data-sv="${v}" class="${v===act?'on':''}">${t}</button>`).join('')}</div>`}
