@@ -396,7 +396,8 @@ const ACTG=[['mira','Entró este mes, sin saldo'],['miras','Entró este mes, con
 const ACTX={mira:'Entró a la cuenta en los últimos 30 días y tiene menos de US$ 100',miras:'Entró a la cuenta en los últimos 30 días, tiene más de US$ 100 y no opera hace más de 30 días',noop:'Entró alguna vez pero nunca hizo una operación',nolog:'Tiene la cuenta abierta pero nunca entró',vacia:'Operó alguna vez y hoy tiene menos de US$ 100',quieta:'Tiene más de US$ 100 y no opera hace más de 180 días',dorm:'Tiene más de US$ 100 y no entra a la cuenta hace más de 90 días'};
 function actDias(f){return f&&D.act?Math.floor((new Date(D.act.f)-new Date(f))/864e5):null}
 function actEn(k,a){const dl=actDias(a.log),dop=actDias(a.op);return k==='nolog'?!a.log:k==='noop'?!!a.log&&!a.op:k==='mira'?!!a.log&&dl<=30&&a.aum<100:k==='miras'?!!a.log&&dl<=30&&a.aum>=100&&(!a.op||dop>30):k==='vacia'?!!a.op&&a.aum<100:k==='quieta'?a.aum>=100&&(!a.op||dop>180):k==='dorm'?a.aum>=100&&(!a.log||dl>90):false}
-function actGrupo(k){if(!D.act)return[];return Object.entries(D.act.m).filter(([c,a])=>!(D.clientes[c]&&/cerrada/i.test(D.clientes[c].estado||''))&&actEn(k,a)).map(([c,a])=>({c,a}))}
+function actPrim(a){for(const[k]of ACTG)if(actEn(k,a))return k;return''}
+function actGrupo(k){if(!D.act)return[];return Object.entries(D.act.m).filter(([c,a])=>!(D.clientes[c]&&/cerrada/i.test(D.clientes[c].estado||''))&&actPrim(a)===k).map(([c,a])=>({c,a}))}
 function actTxt(a){if(!a)return'';const d=f=>{const n=actDias(f);return n==null?'nunca':n<=0?'hoy':n===1?'hace 1 día':'hace '+n+' días'};return'Último ingreso '+d(a.log)+' · última operación '+d(a.op)}
 function contactoDesde(c,f){return contactos(c).some(k=>k.f>=f)}
 function refrescar(){setTimeout(badges,0);({sem:vSem,con:vCon,hoy:vHoy,lic:vLic,seg:vSeg,env:vEnv,tar:vTar,evo:vEvo,pan:vPan,cli:vCli,car:vCar,res:vRes})[vista]()}
