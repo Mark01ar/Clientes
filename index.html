@@ -392,10 +392,10 @@ function lics(){if(!D.lic)D.lic=[];return D.lic}
 function agd(){if(!D.agenda)D.agenda=[];return D.agenda}
 function nomC(c){const x=filas().find(y=>y.c===c);return(x&&x.nom)||(D.clientes[c]&&D.clientes[c].nom)||(actDe(c)&&actDe(c).n)||String(c)}
 function actDe(c){return D.act&&D.act.m?D.act.m[c]||null:null}
-const ACTG=[['mira','Entró este mes y no invirtió'],['noop','Entra y nunca operó'],['nolog','Nunca entró'],['vacia','Operó y hoy no tiene saldo'],['quieta','Con saldo, sin operar hace +180 días'],['dorm','Con saldo, sin entrar hace +90 días']];
-const ACTX={mira:'Entró a la cuenta en los últimos 30 días y tiene menos de US$ 100',noop:'Entró alguna vez pero nunca hizo una operación',nolog:'Tiene la cuenta abierta pero nunca entró',vacia:'Operó alguna vez y hoy tiene menos de US$ 100',quieta:'Tiene más de US$ 100 y no opera hace más de 180 días',dorm:'Tiene más de US$ 100 y no entra a la cuenta hace más de 90 días'};
+const ACTG=[['mira','Entró este mes, sin saldo'],['miras','Entró este mes, con saldo y no invierte'],['noop','Entra y nunca operó'],['nolog','Nunca entró'],['vacia','Operó y hoy no tiene saldo'],['quieta','Con saldo, sin operar hace +180 días'],['dorm','Con saldo, sin entrar hace +90 días']];
+const ACTX={mira:'Entró a la cuenta en los últimos 30 días y tiene menos de US$ 100',miras:'Entró a la cuenta en los últimos 30 días, tiene más de US$ 100 y no opera hace más de 30 días',noop:'Entró alguna vez pero nunca hizo una operación',nolog:'Tiene la cuenta abierta pero nunca entró',vacia:'Operó alguna vez y hoy tiene menos de US$ 100',quieta:'Tiene más de US$ 100 y no opera hace más de 180 días',dorm:'Tiene más de US$ 100 y no entra a la cuenta hace más de 90 días'};
 function actDias(f){return f&&D.act?Math.floor((new Date(D.act.f)-new Date(f))/864e5):null}
-function actEn(k,a){const dl=actDias(a.log),dop=actDias(a.op);return k==='nolog'?!a.log:k==='noop'?!!a.log&&!a.op:k==='mira'?!!a.log&&dl<=30&&a.aum<100:k==='vacia'?!!a.op&&a.aum<100:k==='quieta'?a.aum>=100&&(!a.op||dop>180):k==='dorm'?a.aum>=100&&(!a.log||dl>90):false}
+function actEn(k,a){const dl=actDias(a.log),dop=actDias(a.op);return k==='nolog'?!a.log:k==='noop'?!!a.log&&!a.op:k==='mira'?!!a.log&&dl<=30&&a.aum<100:k==='miras'?!!a.log&&dl<=30&&a.aum>=100&&(!a.op||dop>30):k==='vacia'?!!a.op&&a.aum<100:k==='quieta'?a.aum>=100&&(!a.op||dop>180):k==='dorm'?a.aum>=100&&(!a.log||dl>90):false}
 function actGrupo(k){if(!D.act)return[];return Object.entries(D.act.m).filter(([c,a])=>!(D.clientes[c]&&/cerrada/i.test(D.clientes[c].estado||''))&&actEn(k,a)).map(([c,a])=>({c,a}))}
 function actTxt(a){if(!a)return'';const d=f=>{const n=actDias(f);return n==null?'nunca':n<=0?'hoy':n===1?'hace 1 día':'hace '+n+' días'};return'Último ingreso '+d(a.log)+' · última operación '+d(a.op)}
 function contactoDesde(c,f){return contactos(c).some(k=>k.f>=f)}
@@ -639,6 +639,7 @@ lic:'Hola {nombre}, ¿cómo estás? Abrió la licitación de {licitacion}, cierr
 inf:'Hola {nombre}, ¿cómo estás? Te preparé la revisión de tu cartera con el resultado del período. Si te parece, te la envío y la vemos cuando puedas.',
 rea:'Hola {nombre}, ¿cómo estás? Hace un tiempo abriste tu cuenta y no llegamos a arrancar con las inversiones. Si te interesa, te cuento qué alternativas hay hoy según lo que estés buscando, sin compromiso.',
 man:'Hola {nombre}, ¿cómo estás? ',
+actmiras:'Hola {nombre}, ¿cómo estás? Vi que estuviste entrando a la cuenta estos días y que tenés saldo disponible. Si te interesa, vemos juntos alguna alternativa para ponerlo a trabajar según lo que estés buscando.',
 actmira:'Hola {nombre}, ¿cómo estás? Vi que estuviste entrando a la cuenta estos días. Si estás pensando en invertir, te puedo armar una propuesta simple según lo que busques y la vemos cuando te quede cómodo.',
 actnoop:'Hola {nombre}, ¿cómo estás? Ya tenés la cuenta lista para operar. Si te interesa, te cuento cómo hacer tu primera inversión y qué alternativas hay según lo que estés buscando, sin compromiso.',
 actnolog:'Hola {nombre}, ¿cómo estás? Tu cuenta ya está abierta. Si te sirve, te paso cómo ingresar por primera vez y te ayudo a dejarla configurada. Cualquier duda, me escribís por acá.',
@@ -702,6 +703,7 @@ function vEnvWa(){
   el.querySelectorAll('tr[data-c]').forEach(r=>r.onclick=()=>ficha(r.dataset.c));
 }
 const MTPL={
+miras:['Ideas para tu saldo disponible','Hola, ¿cómo estás?\n\nVi que estuviste entrando a tu cuenta estos días y que tenés saldo disponible. Si te interesa, te cuento qué alternativas hay hoy para ponerlo a trabajar según lo que estés buscando: plazo, objetivo y cuánto riesgo te sentís cómodo de tomar.\n\nRespondeme este mail o escribime por WhatsApp y lo vemos juntos.'],
 mira:['¿Te ayudo a dar el primer paso?','Hola, ¿cómo estás?\n\nVi que estuviste entrando a tu cuenta estos días. Si estás pensando en invertir, te puedo armar una propuesta simple según lo que busques: plazo, objetivo y cuánto riesgo te sentís cómodo de tomar.\n\nSi te interesa, respondeme este mail o escribime por WhatsApp y lo vemos juntos.'],
 noop:['Tu cuenta ya está lista para invertir','Hola, ¿cómo estás?\n\nTu cuenta ya está lista para operar. Si te interesa, te cuento cómo hacer tu primera inversión y qué alternativas hay hoy según lo que estés buscando, sin compromiso.\n\nHay opciones en dólares con muy bajo riesgo para arrancar de a poco, y otras para hacer crecer el ahorro a largo plazo.\n\nCualquier duda, respondeme este mail o escribime por WhatsApp.'],
 nolog:['Tu cuenta ya está abierta','Hola, ¿cómo estás?\n\nTu cuenta ya está abierta y lista para usar. Si te sirve, te paso cómo ingresar por primera vez y te ayudo a dejarla configurada.\n\nCualquier duda, por más básica que parezca, respondeme este mail o escribime por WhatsApp.'],
@@ -719,7 +721,7 @@ function vEnv(){
 }
 function mailDe(c){return limpiaMail((D.clientes[c]||{}).email)}
 function mGrupos(){
-  if(D.act){const G=ACTG.map(([k,t])=>{const R=actGrupo(k).filter(r=>!(r.a.aum>=100)||k==='quieta'||k==='dorm').map(r=>r.c);return{k,t,cs:R}});return G}
+  if(D.act){const G=ACTG.map(([k,t])=>{const R=actGrupo(k).filter(r=>!(r.a.aum>=100)||k==='quieta'||k==='dorm'||k==='miras').map(r=>r.c);return{k,t,cs:R}});return G}
   return[{k:'sinf',t:'Cuenta abierta sin fondos',cs:listaReact().filter(r=>!r.t.hecho).map(r=>r.x.c)}];
 }
 function mHtml(asunto,cuerpo){
