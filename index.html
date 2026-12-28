@@ -945,13 +945,13 @@ async function bajarJ(u){const r=await fetch(u,{cache:'no-store'});if(!r.ok)thro
 async function cargarMk(force){
   if(mkBusy)return;
   if(!MK){try{MK=await iget('mkt')}catch(_){}}
-  if(MK&&MK.v===7&&!force&&Date.now()-MK.t<6*3600e3)return;
+  if(MK&&MK.v===8&&!force&&Date.now()-MK.t<6*3600e3)return;
   mkBusy=true;mkErr='';if(vista==='pan')vPan();
   try{
     const[ix,on,fl,ma,em,et,se,hi,pmj]=await Promise.all([bajarJ(RFU+'indice.json'),bajarJ(RFU+'ons.json'),bajarJ(RFU+'flujos.json'),bajarJ(RFU+'macro.json'),bajarJ(RVU+'empresas.json'),bajarJ(RVU+'etfs.json'),bajarJ(RVU+'series.json'),bajarJ(RFU+'historial.json').catch(()=>null),bajarJ(RVU+'precios_mensuales.json').catch(()=>null)]);
-    const m={v:7,onv:{},onc:[],rvn:{},ow:[],pm:null,hist:{},hk:{},fa:{},mo:{},t:Date.now(),onm:{},sob:[],fl:{},emp:{},etf:{},ser:{},nm:{}};
+    const m={v:8,onv:{},onc:[],rvn:{},ow:[],pm:null,hist:{},hk:{},fa:{},mo:{},t:Date.now(),onm:{},sob:[],fl:{},emp:{},etf:{},ser:{},nm:{}};
     m.idx=serie(ix.ons).map(r=>[r[0],+r[1]]);m.sidx=serie(ix.soberanos).map(r=>[r[0],+r[1]]);
-    m.cer=serie(ma.cer).map(r=>[r[0],+r[1]]);m.mep=serie(ma.dolar_mep).map(r=>[r[0],+r[1]]);
+    m.cer=serie(ma.cer).map(r=>[r[0],+r[1]]);{const ip=serie(ma.inflacion_mensual).filter(r=>r&&r[0]&&isFinite(+r[1]));if(ip.length){const out=[],dm=(y,mo)=>new Date(Date.UTC(y,mo,0)).getUTCDate(),hoyS=new Date().toISOString().slice(0,10);let lv=1,[y,mo]=ip[0][0].split('-').map(Number),i=0,last=+ip[ip.length-1][1];m.ipcUlt=ip[ip.length-1][0];while(true){const key=y+'-'+String(mo).padStart(2,'0');if(key+'-01'>hoyS)break;const r=(i<ip.length&&ip[i][0]===key?+ip[i][1]:last)/100,n=dm(y,mo);for(let d=1;d<=n;d++){const f=key+'-'+String(d).padStart(2,'0');if(f>hoyS)break;out.push([f,lv*Math.pow(1+r,(d-1)/n)])}lv*=1+r;if(i<ip.length&&ip[i][0]===key)i++;mo++;if(mo>12){mo=1;y++}}m.ipc=out}}if(!m.cer.length&&m.ipc)m.cer=m.ipc;m.mep=serie(ma.dolar_mep).map(r=>[r[0],+r[1]]);
     m.fRF=(ix.actualizado&&ix.actualizado.precios)||(m.idx.length?m.idx[m.idx.length-1][0]:'');
     m.fCER=m.cer.length?m.cer[m.cer.length-1][0]:'';
     const flk=fl.flujos||{};
@@ -972,7 +972,8 @@ async function cargarMk(force){
   mkBusy=false;if(vista==='pan')vPan();if(vista==='hoy')vHoy();
 }
 function enFecha(s,d){if(!s.length)return null;let lo=0,hi=s.length-1;if(d<s[0][0])return s[0][1];if(d>=s[hi][0])return s[hi][1];while(lo<hi){const m=(lo+hi+1)>>1;if(s[m][0]<=d)lo=m;else hi=m-1}return s[lo][1]}
-function serAt(T,d){const f=MK.fechas,u=MK.ser[T];if(!u||!f.length)return null;let lo=0,hi=f.length-1;if(d<f[0])lo=0;else{while(lo<hi){const m=(lo+hi+1)>>1;if(f[m]<=d)lo=m;else hi=m-1}}for(let i=lo;i>=0;i--)if(u[i]!=null){const c=MK.canje[i];return{u:u[i],c:c==null?null:c}}for(let i=lo+1;i<u.length;i++)if(u[i]!=null)return{u:u[i],c:MK.canje[i]};return null}
+function cjAt(i){for(let j=i;j>=0;j--)if(MK.canje[j]!=null)return MK.canje[j];for(let j=i+1;j<MK.canje.length;j++)if(MK.canje[j]!=null)return MK.canje[j];return null}
+function serAt(T,d){const f=MK.fechas,u=MK.ser[T];if(!u||!f.length)return null;let lo=0,hi=f.length-1;if(d<f[0])lo=0;else{while(lo<hi){const m=(lo+hi+1)>>1;if(f[m]<=d)lo=m;else hi=m-1}}for(let i=lo;i>=0;i--)if(u[i]!=null){return{u:u[i],c:cjAt(i)}}for(let i=lo+1;i<u.length;i++)if(u[i]!=null)return{u:u[i],c:cjAt(i)};return null}
 function menosDias(f,n){const d=new Date(f+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-n);return d.toISOString().slice(0,10)}
 const ARS=/^(S\d{2}[A-Z]\d|T\d{2}[A-Z]\d|X\d{2}[A-Z]\d|D\d{2}[A-Z]\d|TX[A-Z]{2}\d|TX\d{2}|TMF\d{2}|TZX\w*|TZV\w*|TT[A-Z]\d+|DICP|PARP|CUAP|PR13|TY30P|TO26)$/;
 const SOB=/^((AL|GD|AE|AO|AN)\d{2}[DC]?|BP[OJYD]\w*)$/;
@@ -1204,7 +1205,7 @@ function calcInforme(c,opt){
     for(const[f,cu]of MK.fl[fk]){if(f<=fin)continue;const d=new Date(f+'T12:00:00Z'),i=(d.getUTCFullYear()-m0.getUTCFullYear())*12+d.getUTCMonth()-m0.getUTCMonth();if(i>=0&&i<12)rentas[i]+=cu*pos[t].q/100}}
   const ctx=[];
   if(first){const a=refRet('QQQ',first,fin,null),b=refRet('SPY',first,fin,null),o=refRet('on',first,fin,null),m=enFecha(MK.mep,fin)/enFecha(MK.mep,first)-1,i=enFecha(MK.cer,fin)/enFecha(MK.cer,first)-1;
-    if(a!=null)ctx.push(['Nasdaq 100',a,'Tecnológicas de EE.UU.']);if(b!=null)ctx.push(['S&amp;P 500',b,'Las 500 mayores empresas de EE.UU.']);if(o!=null)ctx.push(['ONs argentinas',o,'Índice de ONs, con cupones']);if(isFinite(m))ctx.push(['Dólar MEP',m,'Frente al peso']);if(isFinite(i))ctx.push(['Inflación',i,'Variación del CER'])}
+    if(a!=null)ctx.push(['Nasdaq 100',a,'Tecnológicas de EE.UU.']);if(b!=null)ctx.push(['S&amp;P 500',b,'Las 500 mayores empresas de EE.UU.']);if(o!=null)ctx.push(['ONs argentinas',o,'Índice de ONs, con cupones']);if(isFinite(m))ctx.push(['Dólar MEP',m,'Frente al peso']);if(isFinite(i))ctx.push(['Inflación',i,'IPC del INDEC'+(MK.ipcUlt&&fin.slice(0,7)>MK.ipcUlt?', últimos meses estimados':'')])}
   return{x,fin,PES,first:desde||first,desde,sinP,VINI:(lt.iniR||[]).reduce((a,z)=>a+z.usd,0),G:out,VIH,RFV:RF,CAP,PASE,fixN,NC:lt.closed.filter(c=>rgrp(c.t)).length,VI,VA,COB,R,RM,DIF:R!=null&&RM!=null?R-RM:null,cash,rentas,pend,ctx,sinMov:!mv.length,sinBase:[...new Set(lt.sinBase)]};
 }
 const fmtN=(v,d=0)=>Math.abs(v).toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});
