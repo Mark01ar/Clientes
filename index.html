@@ -1147,12 +1147,33 @@ function precioIni(t,q,desde){
   const a=asset912(t);if(!a)return null;const sr=P912[a+'/'+t];if(!sr||!sr.length||sr[0][0]>d1)return null;
   const px=enFecha(sr,d1),fx=enFecha(MK.mep,d1);if(!px||!fx)return null;return q*px/(a==='bonds'?100:1)/fx;
 }
+function lotesBal(c){
+  const B=D.bal&&D.bal[c];if(!B||!B.real)return null;
+  const by={},closed=[],pase=[],inc={},incF={},am={},amA={},amF={},fmon={},sinBase=[];
+  const key=t=>{t=String(t||'').toUpperCase();if(MK&&MK.onm[t])return'#'+MK.onm[t];if(SOB.test(t))return t.replace(/[DC]$/,'');return t};
+  const esP=m=>/peso/i.test(m||''),fx=(m,f)=>m||enFecha(MK.mep,f)||0;
+  for(const r of B.real.rows){
+    const t=r.t;if(!t||/^(PESOS|USD|US\$|U\$S|ARS|\$)$/.test(t))continue;
+    if(/fondo/i.test(r.tp)&&r.mc)fmon[t]=esP(r.mc)?'ARS':'USD';
+    if(/divid/i.test(r.tm)){if(r.dv){inc[t]=(inc[t]||0)+r.dv;if(r.f>(incF[t]||''))incF[t]=r.f}continue}
+    if(/cup[oó]n|renta/i.test(r.tm)){const v=r.cu||0;if(v){inc[t]=(inc[t]||0)+v/fx(r.mv$,r.f);if(r.f>(incF[t]||''))incF[t]=r.f}continue}
+    if(/amortiz/i.test(r.tm)){const v=(r.cu||0)+(r.pv*r.q||0);if(v){am[t]=(am[t]||0)+v/fx(r.mv$,r.f);if(r.f>(amF[t]||''))amF[t]=r.f}continue}
+    if(r.tm!=='Orden'&&r.tm!=='No Realizado')continue;
+    const mc=fx(r.mc$,r.fc),cIn=r.q*r.pc/(esP(r.mc)?mc:1)+(r.g||0)/mc,aIn=esP(r.mc)?r.q*r.pc+(r.g||0):null;
+    if(r.tm==='No Realizado'){(by[key(t)]||(by[key(t)]=[])).push({f:r.fc,q:r.q,usd:cIn,ars:aIn,t});continue}
+    const mv=fx(r.mv$,r.f),cOut=r.q*r.pv/(esP(r.mv)?mv:1),aOut=esP(r.mv)?r.q*r.pv:null;
+    if(r.f===r.fc&&/bono/i.test(r.tp)&&r.mc!==r.mv){pase.push({f:r.f,i:cIn,o:cOut});continue}
+    closed.push({t,fb:r.fc,fs:r.f,usdIn:cIn,usdOut:cOut,arsIn:aIn,arsOut:aOut});
+  }
+  return{by,closed,pase,inc,incF,am,amA,amF,fmon,sinBase,key,iniR:[],ev:[],bal:true};
+}
 function calcInforme(c,opt){
   const L=LL(),x=filas().find(y=>y.c===c);if(!L||!x)return null;
   const desde=opt&&opt.desde||null,sinP=[];FMON={};for(const m of D.movs[c]||[])if(/liquidaci[oó]n de (suscripci|rescate)/i.test(m.ds||'')&&m.tk)FMON[String(m.tk).toUpperCase().replace(/\s+/g,'')]=esPesos(m)?'ARS':'USD';
-  const fin=L.f,mv=(D.movs[c]||[]).filter(m=>(!desde||m.f>=desde)&&m.f<=fin),lt=lotes(mv,desde?(net,nt,key)=>{
+  const fin=L.f,mv=(D.movs[c]||[]).filter(m=>(!desde||m.f>=desde)&&m.f<=fin),LB=!desde&&D.bal&&D.bal[c]&&D.bal[c].real&&Math.abs(new Date(D.bal[c].real.f)-new Date(fin))<=7*864e5?lotesBal(c):null,lt=LB||lotes(mv,desde?(net,nt,key)=>{
     const qL={},tL={};for(const p of x.ps){const T=String(p.t).toUpperCase();if(!rgrp(T)||clasif(T).g==='fci')continue;const k=key(T);qL[k]=(qL[k]||0)+(p.q||0);tL[k]=T}
     const out=[];for(const k of new Set([...Object.keys(qL),...Object.keys(net)])){const t=tL[k]||nt[k];if(!t||!rgrp(t)||clasif(t).g==='fci')continue;const q0=(qL[k]||0)-(net[k]||0);if(!(q0>0.5))continue;const u=precioIni(t,q0,desde);if(u==null){sinP.push(t);continue}out.push({t,q:q0,usd:u,f:desde})}return out}:null);
+  if(LB)for(const t in LB.fmon)FMON[t]=LB.fmon[t];
   let VIH=0;const G={};const g=k=>G[k]||(G[k]={now:0,vi:0,va:0,cob:0,rf:0,vA:0,aA:0,rfA:0,tks:{},own:false});
   let cash=0,first=null;const pos={},selfT=new Set();
   let fixN=0;for(let p0 of x.ps){if(desde&&p0.d!=null&&menosDias(fin,p0.d)<desde)p0={...p0,d:Math.round((new Date(fin)-new Date(desde))/864e5)};const fx=aiFix(p0,fin),p=fx!==p0.ai?(fixN++,{...p0,ai:fx}):p0;const t=String(p.t).toUpperCase();if(!pos[t])pos[t]={a:0,q:0,ai:0,d:p.d,t};pos[t].a+=p.a||0;pos[t].q+=p.q||0;pos[t].ai+=p.ai||0}
@@ -1206,7 +1227,7 @@ function calcInforme(c,opt){
   const ctx=[];
   if(first){const a=refRet('QQQ',first,fin,null),b=refRet('SPY',first,fin,null),o=refRet('on',first,fin,null),m=enFecha(MK.mep,fin)/enFecha(MK.mep,first)-1,i=enFecha(MK.cer,fin)/enFecha(MK.cer,first)-1;
     if(a!=null)ctx.push(['Nasdaq 100',a,'Tecnológicas de EE.UU.']);if(b!=null)ctx.push(['S&amp;P 500',b,'Las 500 mayores empresas de EE.UU.']);if(o!=null)ctx.push(['ONs argentinas',o,'Índice de ONs, con cupones']);if(isFinite(m))ctx.push(['Dólar MEP',m,'Frente al peso']);if(isFinite(i))ctx.push(['Inflación',i,'IPC del INDEC'+(MK.ipcUlt&&fin.slice(0,7)>MK.ipcUlt?', últimos meses estimados':'')])}
-  return{x,fin,PES,first:desde||first,desde,sinP,VINI:(lt.iniR||[]).reduce((a,z)=>a+z.usd,0),G:out,VIH,RFV:RF,CAP,PASE,fixN,NC:lt.closed.filter(c=>rgrp(c.t)).length,VI,VA,COB,R,RM,DIF:R!=null&&RM!=null?R-RM:null,cash,rentas,pend,ctx,sinMov:!mv.length,sinBase:[...new Set(lt.sinBase)]};
+  return{x,fin,PES,first:desde||first,desde,sinP,VINI:(lt.iniR||[]).reduce((a,z)=>a+z.usd,0),G:out,VIH,RFV:RF,CAP,PASE,fixN,NC:lt.closed.filter(c=>rgrp(c.t)).length,VI,VA,COB,R,RM,DIF:R!=null&&RM!=null?R-RM:null,cash,rentas,pend,ctx,sinMov:!mv.length&&!LB,bal:!!LB,balF:LB?D.bal[c].real.f:null,sinBase:[...new Set(lt.sinBase)]};
 }
 const fmtN=(v,d=0)=>Math.abs(v).toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const rp=(v,d=1)=>v==null||!isFinite(v)?'—':(v>0.0005?'+':v<-0.0005?'−':'')+fmtN(v*100,d)+'%';
@@ -1341,6 +1362,7 @@ async function editorInforme(c,desde){
   const nombre=(x.f&&x.f.nom)||x.nom;
   const ctxDef='';
   $('#mbody').innerHTML=`<div class="mh"><b>Informe · ${esc(nombre)}</b><span class="tx">Comitente ${esc(c)} · listado al ${fd(L.f)}</span><span class="sp"></span><button class="btnl sm" id="ix">Volver a la ficha</button></div>
+  ${I.bal?`<div class="banner" style="margin:10px 0;border-color:#1e7a4f">Costos y resultados tomados del Resultado realizado de Balanz al ${fd(I.balF)}: cada compra y venta con el MEP de su fecha, más cupones y dividendos cobrados.</div>`:D.bal&&D.bal[c]&&D.bal[c].real&&!I.desde?`<div class="banner" style="margin:10px 0">El Resultado realizado cargado es del ${fd(D.bal[c].real.f)} y el listado del ${fd(L.f)}: no coinciden, así que el informe usa los movimientos. Cargá el Realizado del mismo día que el listado.</div>`:''}
   ${I.sinMov?`<div class="banner" style="margin:10px 0">Este cliente no tiene movimientos cargados. El informe se arma con los días de tenencia del listado, que es una aproximación. Para un informe exacto, cargá su Excel de movimientos desde la ficha.</div>`:''}
   ${I.fixN?`<div class="banner" style="margin:10px 0">Se corrigió el costo de ${I.fixN} ${I.fixN===1?'ON':'ONs'} que no ${I.fixN===1?'tiene':'tienen'} la compra en los movimientos: el precio del listado no coincidía con el histórico de RF a la fecha de compra (pasa con las reaperturas). Se usó el precio histórico.</div>`:''}
   ${(()=>{const g=I.CAP+(I.VA-I.VI+I.COB+(I.PASE||0))-I.x.aum;return Math.abs(g)>Math.max(50,0.03*I.x.aum)?`<div class="banner" style="margin:10px 0">Los números no cierran: lo invertido (${fmtN(I.CAP)}) más el resultado no da lo que tiene hoy (${fmtN(I.x.aum)}); hay una diferencia de US$ ${fmtN(Math.abs(g))}. Revisá los movimientos cargados (fechas posteriores al listado, transferencias de títulos o depósitos que falten) antes de mandar el informe.</div>`:''})()}
@@ -1614,11 +1636,18 @@ const limpiaMail=e=>String(e||'').replace(/^\s*mailto:\s*/i,'').trim();
 const txt=v=>v==null?'':typeof v==='number'?String(Math.round(v*1e6)/1e6):String(v).trim();
 const num=v=>{if(v==null||v==='')return null;if(typeof v==='number')return v;const n=+String(v).replace(/\./g,'').replace(',','.');return isFinite(n)?n:null};
 
+function fIso(v){if(v==null||v==='')return'';if(typeof v==='number'){const d=new Date(Math.round((v-25569)*864e5));return d.toISOString().slice(0,10)}const t=String(v).trim();let m=/^(\d{4})-(\d{2})-(\d{2})/.exec(t);if(m)return m[1]+'-'+m[2]+'-'+m[3];m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(t);if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');return''}
+function parseBal(d){const ix=k=>d.h.indexOf(k),num=v=>{if(v==null||v==='')return 0;if(typeof v==='number')return v;const t=String(v).replace(/\s/g,'');const n=+(/,\d+$/.test(t)?t.replace(/\./g,'').replace(',','.'):t.replace(/,/g,''));return isFinite(n)?n:0},C={q:'cantidad',ds:'descripcion',f:'fecha',fc:'fechacompra',fl:'fechalote',g:'gastos',mc:'moneda compra',mv:'moneda venta',mo:'moneda',oc:'operacion compra',ov:'operacion venta',mc$:'operacion compra dolar mep',mv$:'operacion venta dolar mep',m$:'dolar mep',pc:'precio compra',pv:'precio venta',t:'ticker',tp:'tipo',tm:'tipomovimiento',cu:'cupones',dv:'dividendos',it:'intereses'},I={};for(const k in C)I[k]=ix(C[k]);
+  const out=[];for(const r of d.rows){if(!r||I.t<0||!r[I.t])continue;const o={};for(const k in C){if(I[k]<0)continue;const v=r[I[k]];o[k]=['q','g','mc$','mv$','m$','pc','pv','cu','dv','it'].includes(k)?num(v):['f','fc','fl'].includes(k)?fIso(v):String(v??'').trim()}o.t=String(o.t).toUpperCase().replace(/\s+/g,'');out.push(o)}return out}
+function balQ(rows,tipo){const q={};for(const r of rows){if(tipo==='balreal'&&r.tm!=='No Realizado')continue;q[r.t]=(q[r.t]||0)+r.q}return q}
+function sugBal(q,pos){if(!pos)return[];const by={};for(const p of pos){(by[p.c]||(by[p.c]={}))[String(p.t).toUpperCase()]=(by[p.c][String(p.t).toUpperCase()]||0)+(p.q||0)}const T=Object.keys(q).filter(t=>q[t]>0);if(!T.length)return[];const R=[];for(const c in by){let ok=0;for(const t of T){const a=by[c][t]||0;if(a>0&&Math.abs(a-q[t])<=Math.max(1,0.01*q[t]))ok++}if(ok)R.push({c,s:ok/T.length})}return R.sort((a,b)=>b.s-a.s).slice(0,6)}
 function detectar(sheets){
   for(const s of sheets){
     for(let i=0;i<Math.min(20,s.rows.length);i++){
       const h=(s.rows[i]||[]).map(norm),ix=k=>h.indexOf(k);
       if(ix('comitente')>=0&&ix('ultimo logueo')>=0)return{tipo:'actividad',h,rows:s.rows.slice(i+1)};
+      if(ix('tipomovimiento')>=0&&ix('operacion compra dolar mep')>=0)return{tipo:'balreal',h,rows:s.rows.slice(i+1)};
+      if(ix('fechalote')>=0&&ix('precio compra')>=0&&ix('dolar mep')>=0)return{tipo:'balpos',h,rows:s.rows.slice(i+1)};
       if(ix('comitente')>=0&&ix('ticker')>=0&&h.some(x=>x.startsWith('aum (en usd')))return{tipo:'listado',h,rows:s.rows.slice(i+1)};
       if(ix('concertacion')>=0&&ix('descripcion')>=0&&ix('importe')>=0)return{tipo:'movs',h,rows:s.rows.slice(i+1)};
       if(ix('nombre')>=0&&ix('comitente')>=0)return{tipo:'clientes',h,rows:s.rows.slice(i+1)};
@@ -1690,6 +1719,7 @@ async function procesar(files){
       else if(d.tipo==='movs'){it.mv=parseMovs(d)}
       else if(d.tipo==='clientes'){Object.assign(it,parseClientes(d))}
       else if(d.tipo==='actividad'){it.act=parseActividad(d);it.f=hoy()}
+      else if(d.tipo==='balreal'||d.tipo==='balpos'){it.bal=parseBal(d);it.f=it.bal.reduce((a,r)=>(d.tipo==='balpos'?r.fl:r.f)>a?(d.tipo==='balpos'?r.fl:r.f):a,'')||hoy()}
       nuevos.push(it)}
     catch(e){nuevos.push({file:f.name,tipo:'err',msg:e.message})}
   }
@@ -1702,6 +1732,7 @@ async function procesar(files){
     it.asig=nm?String(+nm):(it.sug[0]&&it.sug[0].s>=0.3&&(!it.sug[1]||it.sug[0].s>=it.sug[1].s*1.5))?it.sug[0].c:'';
     it.auto=nm?'archivo':it.asig?'cartera':'';
   }
+  for(const it of PI)if((it.tipo==='balreal'||it.tipo==='balpos')&&it.asig===undefined){const nm=(it.file.match(/\d{5,9}/g)||[]).find(n=>conocidos.has(String(+n)));it.sug=sugBal(balQ(it.bal,it.tipo),posRef);it.asig=nm?String(+nm):(it.sug[0]&&it.sug[0].s>=0.6&&(!it.sug[1]||it.sug[0].s>it.sug[1].s))?it.sug[0].c:'';it.auto=nm?'archivo':it.asig?'cartera':''}
   pintarRev();
 }
 function nombreDe(c){const f=D.clientes[c];if(f)return f.nom;const ac=actDe(c);if(ac&&ac.n&&!PI.some(i=>i.tipo==='listado'))return ac.n;for(const it of PI)if(it.tipo==='clientes'){const x=it.cli.find(y=>y.c===c);if(x)return x.nom}const p=((PI.find(i=>i.tipo==='listado')||{}).pos||(LL()||{}).pos||[]).find(q=>q.c===c);return p?p.n:''}
@@ -1732,8 +1763,15 @@ function pintarRev(){
       h='<span class="pl g">Actividad de cuentas</span>';
       d=`<b>${A.length}</b> cuentas con último ingreso y última operación: <b>${nl}</b> nunca entraron y <b>${no}</b> entran pero nunca operaron. Reemplaza la actividad cargada antes${D.act?' (del '+fd(D.act.f)+')':''}.`;
       a=`<span class="lbl">Fecha del archivo</span><input type="date" data-i="${i}" class="lf" value="${it.f}">`;
+    }else if(it.tipo==='balreal'||it.tipo==='balpos'){
+      O=O||opts();const R=it.tipo==='balreal';
+      h=`<span class="pl b">${R?'Resultado realizado':'Posición final'} (Balanz)</span>`;
+      const nr=it.bal.filter(r=>R?r.tm==='No Realizado':true).length,no=R?it.bal.filter(r=>r.tm==='Orden').length:0,ni=R?it.bal.filter(r=>/cup|divid/i.test(r.tm)).length:0;
+      d=`${R?`<b>${no}</b> operaciones cerradas, <b>${nr}</b> lotes abiertos y <b>${ni}</b> cupones y dividendos, con el MEP de cada fecha.`:`<b>${nr}</b> lotes abiertos con su costo y el MEP del día de compra.`} Al ${fd(it.f)}. ${it.auto==='archivo'?'Asignado por el número en el nombre del archivo.':it.auto==='cartera'?'Asignado comparando las cantidades con el listado. Revisalo.':'El archivo no trae el comitente: elegí a qué cliente corresponde.'}`;
+      const sg=(it.sug||[]).map(s=>s.c);
+      a=`<span class="lbl">Cliente</span><select data-i="${i}" class="ma" style="min-width:320px"><option value="">— Elegir cliente —</option>${sg.length?`<optgroup label="Sugeridos por cartera">${it.sug.map(s=>`<option value="${s.c}" ${s.c===it.asig?'selected':''}>${esc(nombreDe(s.c))} · ${s.c} · ${Math.round(s.s*100)}%</option>`).join('')}</optgroup>`:''}<optgroup label="Todos">${O.filter(o=>!sg.includes(o.c)).map(o=>`<option value="${o.c}" ${o.c===it.asig?'selected':''}>${esc(o.n)} · ${o.c}</option>`).join('')}</optgroup></select>`;
     }else if(it.tipo==='err'){h='<span class="pl r">Error</span>';d=esc(it.msg)}
-    else{h='<span class="pl r">No reconocido</span>';d='No parece ser la planilla de clientes, el Listado de Cuentas, la actividad de cuentas ni un Excel de movimientos. Se va a ignorar.'}
+    else{h='<span class="pl r">No reconocido</span>';d='No parece ser la planilla de clientes, el Listado de Cuentas, la actividad de cuentas, un Excel de movimientos ni los resúmenes de Realizado o Posición final. Se va a ignorar.'}
     return`<div class="rv"><div class="h">${h}<b>${esc(it.file)}</b><span style="flex:1"></span><button class="btnl sm" data-x="${i}">Quitar</button></div><div class="d">${d}</div>${a?`<div class="a">${a}</div>`:''}</div>`;
   }).join('')+`<div class="foot"><button class="btnl" id="rcan">Descartar todo</button><button class="btnp" id="rok">Confirmar y guardar</button></div>`;
   el.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{PI.splice(+b.dataset.x,1);pintarRev()});
@@ -1752,7 +1790,7 @@ function mergeMovs(a,b){
   out.sort((x,y)=>x.f<y.f?1:x.f>y.f?-1:0);return{out,add};
 }
 async function confirmar(){
-  const faltan=PI.filter(i=>i.tipo==='movs'&&!i.asig);
+  const faltan=PI.filter(i=>(i.tipo==='movs'||i.tipo==='balreal'||i.tipo==='balpos')&&!i.asig);
   if(faltan.length)return toast('Falta asignar cliente a '+faltan.length+' archivo(s) de movimientos');
   const ts=new Date().toISOString();let res=[];
   for(const it of PI.filter(i=>i.tipo==='clientes')){
@@ -1777,6 +1815,8 @@ async function confirmar(){
     const r=mergeMovs(D.movs[it.asig]||[],it.mv);D.movs[it.asig]=r.out;
     const det=`${r.add} nuevos de ${it.mv.length} · ${nombreDe(it.asig)} (${it.asig})`;D.imports.push({f:ts,tipo:'Movimientos',file:it.file,det});res.push(det);
   }
+  for(const it of PI.filter(i=>i.tipo==='balreal'||i.tipo==='balpos')){if(!D.bal)D.bal={};const b=D.bal[it.asig]||(D.bal[it.asig]={});b[it.tipo==='balreal'?'real':'pos']={f:it.f,file:it.file,rows:it.bal};
+    const det=`${it.tipo==='balreal'?'Realizado':'Posición final'} al ${fd(it.f)} · ${nombreDe(it.asig)} (${it.asig})`;D.imports.push({f:ts,tipo:it.tipo==='balreal'?'Realizado':'Posición final',file:it.file,det});res.push(det)}
   PI=[];await guardar();vCar();toast('Guardado: '+res.length+' archivo(s)');
 }
 
