@@ -93,6 +93,7 @@ tbody tr:hover{background:#16204a}
 .pl.r{border-color:#6b2a33;color:#f08a94}
 .banner{border:1px solid #7a5a12;background:#1d1708;color:#f3d27a;padding:8px 12px;margin-top:10px;font-size:12.5px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .banner .sp{flex:1}
+.czs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-bottom:14px}.cz{border:1px solid var(--line);border-left:4px solid #7aa2ff;background:var(--panel);padding:14px 16px;display:flex;flex-direction:column;gap:10px}.cz:nth-child(2){border-left-color:var(--acc)}.cz h3{margin:0;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}.cz .lead{margin:0}.cz .drop{flex:1}.drop.off{opacity:.45;cursor:default}.cest{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cest>div{border:1px solid var(--line);padding:7px 9px;background:var(--panel2)}.cest b{display:block;font-size:11px;color:var(--mute);font-weight:600}.cest span{font-size:12.5px}.cest span.g{color:#4ade80}.cest span.w{color:#e3b23c}@media(max-width:1000px){.czs{grid-template-columns:1fr}}
 .drop{border:1px dashed var(--bd);background:var(--panel2);padding:34px 20px;text-align:center;color:var(--mute);cursor:pointer;transition:border-color .15s}
 .drop b{color:#fff;font-size:14px;display:block;margin-bottom:6px}
 .drop.ov{border-color:var(--acc);color:var(--acc)}
@@ -840,7 +841,7 @@ function initBuscador(){
   q.onfocus=()=>{if(q.value.trim())gPintar()};
   document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();q.focus();q.select()}});
 }
-const VDESC={sem:'Lo que conviene hacer hoy y la agenda de la semana: cobros, vencimientos, licitaciones y seguimientos.',hoy:'Clientes con una oportunidad concreta para contactarlos: plata sin invertir, cobros y vencimientos.',con:'Registrá con quién hablaste hoy. Alimenta las sugerencias y el seguimiento.',seg:'Conversaciones que quedaron abiertas y esperan una respuesta tuya o del cliente.',env:'Mensajes en tanda por WhatsApp o mail, agrupados según para qué los vas a usar.',lic:'Licitaciones abiertas y a qué clientes ofrecérselas.',tar:'Tareas del año: activar cuentas, informes anuales y plata sin invertir.',pan:'Cómo está compuesto el libro y cómo le fue, por tipo de instrumento.',evo:'Evolución del patrimonio y de las cuentas activas listado a listado.',cli:'Fichas de clientes: datos, cartera, contactos e informes.',car:'Subí el Listado de Cuentas, el Excel de actividad y los movimientos.',res:'Respaldo cifrado de tus datos y opciones de seguridad.'};
+const VDESC={sem:'Lo que conviene hacer hoy y la agenda de la semana: cobros, vencimientos, licitaciones y seguimientos.',hoy:'Clientes con una oportunidad concreta para contactarlos: plata sin invertir, cobros y vencimientos.',con:'Registrá con quién hablaste hoy. Alimenta las sugerencias y el seguimiento.',seg:'Conversaciones que quedaron abiertas y esperan una respuesta tuya o del cliente.',env:'Mensajes en tanda por WhatsApp o mail, agrupados según para qué los vas a usar.',lic:'Licitaciones abiertas y a qué clientes ofrecérselas.',tar:'Tareas del año: activar cuentas, informes anuales y plata sin invertir.',pan:'Cómo está compuesto el libro y cómo le fue, por tipo de instrumento.',evo:'Evolución del patrimonio y de las cuentas activas listado a listado.',cli:'Fichas de clientes: datos, cartera, contactos e informes.',car:'Zona 1: archivos de toda la cartera. Zona 2: movimientos, realizado y posición final de un cliente.',res:'Respaldo cifrado de tus datos y opciones de seguridad.'};
 function mostrar(v){vista=v;const nv=NAVP[v]||v;const hv=document.querySelector('#nav button[data-v="'+v+'"]')?v:nv;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===hv));{const gb=document.querySelector('#nav button[data-v="'+hv+'"]'),gg=gb&&gb.parentNode.dataset.g;document.querySelectorAll('#nav .ng,#nav .ngs').forEach(x=>x.classList.toggle('op',x.dataset.g===gg))}['sem','con','hoy','lic','seg','env','tar','evo','pan','cli','car','res'].forEach(x=>$('#v'+x).classList.toggle('hid',x!==v));if(v!=='lic')lVer=null;const SG={sem:[['sem','Agenda y sugerencias'],['hoy','Oportunidades']],con:[['con','Registro del día'],['seg','Esperando respuesta'+(LL()?' ('+segAbiertos().length+')':'')]],pan:[['pan','Composición y resultados'],['evo','Evolución del libro']]}[nv];$('#subn').innerHTML='';const b=document.querySelector('#nav button[data-v="'+hv+'"]');if(b){const gn=b.parentNode.previousElementSibling;$('#vtit').innerHTML=(gn?'<small>'+esc(gn.textContent)+'</small>':'')+esc(b.firstChild.textContent)}$('#vdesc').textContent=VDESC[hv]||'';window.scrollTo(0,0);refrescar()}
 $('#nav').onclick=e=>{const g=e.target.closest('.ng');if(g){mostrar(g.dataset.f);return}const b=e.target.closest('button');if(b)mostrar(b.dataset.v)};initBuscador();
 $('#bLock').onclick=bloquear;$('#bBk').onclick=respaldar;
@@ -888,7 +889,7 @@ function ficha(c,pi){
   const mv=c?(D.movs[c]||[]):[];
   const L=LL();
   const fld=(k,l,t='text')=>`<label><span>${l}</span><input type="${t}" data-k="${k}" value="${esc(f[k]??'')}"></label>`;
-  $('#mbody').innerHTML=`<div class="mh"><b>${esc(f.nom||'Nuevo cliente')}</b><span class="tx">${c?'Comitente '+esc(c):''}</span>${x&&x.sinf?'<span class="pl w">sin ficha</span>':''}${p?'<span class="pl w">pendiente</span>':''}<span class="sp"></span>${c?'<button class="btnl sm" id="fkc">Registrar contacto</button><button class="btnl sm" id="fwa">WhatsApp</button><button class="btnl sm" id="fmvb">Cargar movimientos</button>':''}${x&&x.fondos?'<button class="btnp sm" id="finf">Generar informe</button>':''}<button class="btnl sm" id="mx">Cerrar</button></div>
+  $('#mbody').innerHTML=`<div class="mh"><b>${esc(f.nom||'Nuevo cliente')}</b><span class="tx">${c?'Comitente '+esc(c):''}</span>${x&&x.sinf?'<span class="pl w">sin ficha</span>':''}${p?'<span class="pl w">pendiente</span>':''}<span class="sp"></span>${c?'<button class="btnl sm" id="fkc">Registrar contacto</button><button class="btnl sm" id="fwa">WhatsApp</button><button class="btnl sm" id="fmvb">Cargar archivos</button>':''}${x&&x.fondos?'<button class="btnp sm" id="finf">Generar informe</button>':''}<button class="btnl sm" id="mx">Cerrar</button></div>
   ${c?(()=>{const lq=x&&x.fondos?liquidez().find(r=>r.x.c===c):null,nx=MK&&MK.fa?cobros(hoy(),addDias(hoy(),120)).filter(r=>r.c===c):[],n1=nx.length?nx.filter(r=>r.f===nx[0].f).reduce((s,r)=>s+r.cu+r.am,0):0,u=ultimo(c),d=diasDesde(u),sa=segs().filter(z=>z.c===c&&z.estado==='abierto');return`<div class="minik fk"><div><b>${x&&x.fondos?usd(x.aum):'—'}</b><span>Patrimonio${L?' al '+fd(L.f):''}</span></div><div><b class="${lq&&lq.liq>=100?'w':''}">${lq?usd(lq.liq):'—'}</b><span>Sin invertir${lq&&lq.liq>=1?' · '+nf(lq.pct*100,0)+'% de la cartera':''}</span></div><div><b>${n1?usd(n1):'—'}</b><span>${n1?'Próximo cobro · '+fd(nx[0].f):'Sin cobros en 4 meses'}</span></div><div><b>${u?(d===0?'Hoy':'Hace '+d+' d'):'—'}</b><span>Último contacto${sa.length?' · '+sa.length+' esperando respuesta':''}</span></div><div><b class="${x?cls(x.gp):''}">${x&&x.fondos?pct(x.gp):'—'}</b><span>Resultado según listado</span></div></div>${actDe(c)?`<p class="lead" style="margin:6px 0 0">${esc(actTxt(actDe(c)))} <span class="m">· actividad al ${fd(D.act.f)}</span></p>`:''}`})():''}
   <h2>Datos del cliente</h2>
   <div class="fg">${fld('c','Comitente')}${fld('nom','Nombre')}${fld('dni','DNI / CUIT')}${fld('tel','Teléfono')}${fld('email','Email','email')}${fld('ocup','Ocupación')}${fld('alta','Fecha de alta','date')}
@@ -907,7 +908,7 @@ function ficha(c,pi){
   $('#nadd').onclick=()=>{const t=$('#nt').value.trim();if(!t)return;f.notas.unshift({f:hoy(),t});$('#nt').value='';pintarNotas()};
   const cerrar=()=>$('#mod').classList.remove('on');
   $('#mx').onclick=cerrar;$('#fcan').onclick=cerrar;
-  if($('#fmvb'))$('#fmvb').onclick=()=>{const i=$('#fmv');i.onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)movsFicha(c,f)};i.click()};
+  if($('#fmvb'))$('#fmvb').onclick=()=>{carC=c;$('#mod').classList.remove('on');mostrar('car')};
   if($('#finf'))$('#finf').onclick=()=>editorInforme(c);
   if($('#fwa'))$('#fwa').onclick=()=>waModal(c,'gen',null,true);
   if($('#fsa'))$('#fsa').onclick=async()=>{await nuevoSeg(c,$('#fst').value.trim()||'Seguimiento',+$('#fsd').value);ficha(c);toast('Seguimiento agregado')};
@@ -1696,20 +1697,28 @@ function sugerir(mv,pos){
   return out.sort((a,b)=>b.s-a.s).slice(0,5);
 }
 
+let carC='';
+function carEstado(c){if(!c)return'';const mv=D.movs[c]||[],B=(D.bal||{})[c]||{},L=LL(),fL=L&&L.f;const ok=f=>f&&fL&&Math.abs(new Date(f)-new Date(fL))<=7*864e5;
+  return`<div class="cest"><div><b>Movimientos</b><span>${mv.length?nf(mv.length)+' cargados · hasta el '+fd(mv.reduce((a,m)=>m.f>a?m.f:a,'')):'sin cargar'}</span></div><div><b>Resultado realizado</b><span class="${B.real?(ok(B.real.f)?'g':'w'):''}">${B.real?'al '+fd(B.real.f)+(ok(B.real.f)?' · coincide con el listado':' · no coincide con el listado del '+fd(fL)):'sin cargar'}</span></div><div><b>Posición final</b><span class="${B.pos?(ok(B.pos.f)?'g':'w'):''}">${B.pos?'al '+fd(B.pos.f):'sin cargar'}</span></div></div>`}
 function vCar(){
   const el=$('#vcar');
-  el.innerHTML=`<h2>Cargar archivos</h2><p class="lead">Arrastrá uno o varios Excel juntos: tu planilla de clientes, el Listado de Cuentas, la actividad de cuentas (último ingreso y última operación) y los Movimientos de cada cliente. El sistema reconoce cada archivo solo y te muestra qué va a hacer antes de guardar.</p>
-  <div class="drop" id="drop"><b>Soltá los archivos acá</b>o hacé clic para elegirlos (.xlsx)</div><div id="rev"></div>
-  <h2>Historial de cargas</h2><div id="hist"></div>`;
-  const dz=$('#drop');
-  dz.onclick=()=>$('#fin').click();
+  const ops=[...new Set([...Object.keys(D.clientes),...((LL()||{}).pos||[]).map(p=>p.c)])].map(c=>({c,n:nombreDe(c)})).sort((a,b)=>norm(a.n)<norm(b.n)?-1:1);
+  el.innerHTML=`<div class="czs"><div class="cz"><h3>1 · Toda la cartera</h3><p class="lead">El Listado de Cuentas, el Excel de actividad (último ingreso y última operación) y tu planilla de clientes. Se cargan juntos, cuando los bajes.</p><div class="drop" id="drop"><b>Soltá los archivos acá</b>o hacé clic para elegirlos (.xlsx)</div></div>
+  <div class="cz"><h3>2 · Un cliente</h3><p class="lead">Elegí el cliente y cargá sus archivos: Movimientos, Resultado realizado y Posición final. Van directo a su ficha.</p>
+  <input type="text" id="ccq" list="ccl" placeholder="Buscá por nombre o comitente" value="${carC?esc(nombreDe(carC)+' · '+carC):''}" style="width:100%"><datalist id="ccl">${ops.map(o=>`<option value="${esc(o.n)} · ${o.c}">`).join('')}</datalist>
+  ${carEstado(carC)}<div class="drop ${carC?'':'off'}" id="drop2"><b>${carC?'Soltá los archivos de '+esc(nombreDe(carC)):'Primero elegí el cliente'}</b>${carC?'o hacé clic para elegirlos (.xlsx)':''}</div></div></div>
+  <div id="rev"></div><h2>Historial de cargas</h2><div id="hist"></div>`;
+  const dz=$('#drop'),dz2=$('#drop2');
+  dz.onclick=()=>{$('#fin').dataset.c='';$('#fin').click()};
   dz.ondragover=e=>{e.preventDefault();dz.classList.add('ov')};dz.ondragleave=()=>dz.classList.remove('ov');
   dz.ondrop=e=>{e.preventDefault();dz.classList.remove('ov');procesar([...e.dataTransfer.files])};
+  $('#ccq').onchange=()=>{const m=/·\s*(\d+)\s*$/.exec($('#ccq').value);carC=m?m[1]:'';vCar()};
+  if(carC){dz2.onclick=()=>{$('#fin').dataset.c=carC;$('#fin').click()};dz2.ondragover=e=>{e.preventDefault();dz2.classList.add('ov')};dz2.ondragleave=()=>dz2.classList.remove('ov');dz2.ondrop=e=>{e.preventDefault();dz2.classList.remove('ov');procesar([...e.dataTransfer.files],carC)}}
   pintarRev();hist();
 }
-$('#fin').onchange=e=>{procesar([...e.target.files]);e.target.value=''};
+$('#fin').onchange=e=>{procesar([...e.target.files],e.target.dataset.c||'');e.target.value='';e.target.dataset.c=''};
 function hist(){const H=[...D.imports].reverse().slice(0,60);$('#hist').innerHTML=H.length?`<div class="tw" style="max-height:320px"><table class="nohov"><thead><tr><th>Fecha</th><th>Tipo</th><th>Archivo</th><th>Detalle</th></tr></thead><tbody>${H.map(i=>`<tr><td>${fd(i.f)} ${esc(i.f.slice(11,16))}</td><td>${esc(i.tipo)}</td><td class="m">${esc(i.file)}</td><td class="l">${esc(i.det)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Todavía no cargaste archivos.</div>'}
-async function procesar(files){
+async function procesar(files,forz){
   files=files.filter(f=>/\.xlsx$/i.test(f.name));if(!files.length)return toast('Solo archivos .xlsx');
   $('#rev').innerHTML='<div class="rv"><div class="d">Leyendo archivos…</div></div>';
   const nuevos=[];
@@ -1720,6 +1729,7 @@ async function procesar(files){
       else if(d.tipo==='clientes'){Object.assign(it,parseClientes(d))}
       else if(d.tipo==='actividad'){it.act=parseActividad(d);it.f=hoy()}
       else if(d.tipo==='balreal'||d.tipo==='balpos'){it.bal=parseBal(d);it.f=it.bal.reduce((a,r)=>(d.tipo==='balpos'?r.fl:r.f)>a?(d.tipo==='balpos'?r.fl:r.f):a,'')||hoy()}
+      if(forz&&['movs','balreal','balpos'].includes(it.tipo)){it.asig=forz;it.auto='elegido'}else if(forz&&['listado','actividad','clientes'].includes(it.tipo)){it.tipo='zona';it.msg='Este archivo es de toda la cartera: cargalo en la zona 1.'}
       nuevos.push(it)}
     catch(e){nuevos.push({file:f.name,tipo:'err',msg:e.message})}
   }
@@ -1755,7 +1765,7 @@ function pintarRev(){
     }else if(it.tipo==='movs'){
       O=O||opts();
       h='<span class="pl w">Movimientos</span>';
-      d=`<b>${it.mv.length}</b> movimientos${it.mv.length?`, del <b>${fd(it.mv[it.mv.length-1].f)}</b> al <b>${fd(it.mv[0].f)}</b>`:''}. ${it.auto==='archivo'?'Asignado por el número en el nombre del archivo.':it.auto==='cartera'?'Asignado comparando las compras con la cartera del listado. Revisalo.':'El archivo no trae el comitente: elegí a qué cliente corresponde.'}`;
+      d=`<b>${it.mv.length}</b> movimientos${it.mv.length?`, del <b>${fd(it.mv[it.mv.length-1].f)}</b> al <b>${fd(it.mv[0].f)}</b>`:''}. ${it.auto==='elegido'?'Va a la ficha del cliente elegido.':it.auto==='archivo'?'Asignado por el número en el nombre del archivo.':it.auto==='cartera'?'Asignado comparando las compras con la cartera del listado. Revisalo.':'El archivo no trae el comitente: elegí a qué cliente corresponde.'}`;
       const sg=it.sug.map(s=>s.c);
       a=`<span class="lbl">Cliente</span><select data-i="${i}" class="ma" style="min-width:320px"><option value="">— Elegir cliente —</option>${sg.length?`<optgroup label="Sugeridos por cartera">${it.sug.map(s=>`<option value="${s.c}" ${s.c===it.asig?'selected':''}>${esc(nombreDe(s.c))} · ${s.c} · ${Math.round(s.s*100)}%</option>`).join('')}</optgroup>`:''}<optgroup label="Todos">${O.filter(o=>!sg.includes(o.c)).map(o=>`<option value="${o.c}" ${o.c===it.asig?'selected':''}>${esc(o.n)} · ${o.c}</option>`).join('')}</optgroup></select>`;
     }else if(it.tipo==='actividad'){
@@ -1767,10 +1777,11 @@ function pintarRev(){
       O=O||opts();const R=it.tipo==='balreal';
       h=`<span class="pl b">${R?'Resultado realizado':'Posición final'} (Balanz)</span>`;
       const nr=it.bal.filter(r=>R?r.tm==='No Realizado':true).length,no=R?it.bal.filter(r=>r.tm==='Orden').length:0,ni=R?it.bal.filter(r=>/cup|divid/i.test(r.tm)).length:0;
-      d=`${R?`<b>${no}</b> operaciones cerradas, <b>${nr}</b> lotes abiertos y <b>${ni}</b> cupones y dividendos, con el MEP de cada fecha.`:`<b>${nr}</b> lotes abiertos con su costo y el MEP del día de compra.`} Al ${fd(it.f)}. ${it.auto==='archivo'?'Asignado por el número en el nombre del archivo.':it.auto==='cartera'?'Asignado comparando las cantidades con el listado. Revisalo.':'El archivo no trae el comitente: elegí a qué cliente corresponde.'}`;
+      d=`${R?`<b>${no}</b> operaciones cerradas, <b>${nr}</b> lotes abiertos y <b>${ni}</b> cupones y dividendos, con el MEP de cada fecha.`:`<b>${nr}</b> lotes abiertos con su costo y el MEP del día de compra.`} Al ${fd(it.f)}. ${it.auto==='elegido'?'Va a la ficha del cliente elegido.':it.auto==='archivo'?'Asignado por el número en el nombre del archivo.':it.auto==='cartera'?'Asignado comparando las cantidades con el listado. Revisalo.':'El archivo no trae el comitente: elegí a qué cliente corresponde.'}`;
       const sg=(it.sug||[]).map(s=>s.c);
       a=`<span class="lbl">Cliente</span><select data-i="${i}" class="ma" style="min-width:320px"><option value="">— Elegir cliente —</option>${sg.length?`<optgroup label="Sugeridos por cartera">${it.sug.map(s=>`<option value="${s.c}" ${s.c===it.asig?'selected':''}>${esc(nombreDe(s.c))} · ${s.c} · ${Math.round(s.s*100)}%</option>`).join('')}</optgroup>`:''}<optgroup label="Todos">${O.filter(o=>!sg.includes(o.c)).map(o=>`<option value="${o.c}" ${o.c===it.asig?'selected':''}>${esc(o.n)} · ${o.c}</option>`).join('')}</optgroup></select>`;
     }else if(it.tipo==='err'){h='<span class="pl r">Error</span>';d=esc(it.msg)}
+    else if(it.tipo==='zona'){h='<span class="pl w">Zona equivocada</span>';d=esc(it.msg)}
     else{h='<span class="pl r">No reconocido</span>';d='No parece ser la planilla de clientes, el Listado de Cuentas, la actividad de cuentas, un Excel de movimientos ni los resúmenes de Realizado o Posición final. Se va a ignorar.'}
     return`<div class="rv"><div class="h">${h}<b>${esc(it.file)}</b><span style="flex:1"></span><button class="btnl sm" data-x="${i}">Quitar</button></div><div class="d">${d}</div>${a?`<div class="a">${a}</div>`:''}</div>`;
   }).join('')+`<div class="foot"><button class="btnl" id="rcan">Descartar todo</button><button class="btnp" id="rok">Confirmar y guardar</button></div>`;
