@@ -1727,7 +1727,7 @@ async function procesar(files,forz){
     it.auto=nm?'archivo':it.asig?'cartera':'';
   }
   for(const it of PI)if((it.tipo==='balreal'||it.tipo==='balpos')&&it.asig===undefined){const nm=(it.file.match(/\d{5,9}/g)||[]).find(n=>conocidos.has(String(+n)));it.sug=sugBal(balQ(it.bal,it.tipo),posRef);it.asig=nm?String(+nm):(it.sug[0]&&it.sug[0].s>=0.6&&(!it.sug[1]||it.sug[0].s>it.sug[1].s))?it.sug[0].c:'';it.auto=nm?'archivo':it.asig?'cartera':''}
-  pintarRev();
+  try{pintarRev()}catch(e){$('#rev').innerHTML='<div class="rv"><div class="d">No se pudieron mostrar los archivos: '+esc(e.message)+'</div></div>'}
 }
 function nombreDe(c){const f=D.clientes[c];if(f)return f.nom;const ac=actDe(c);if(ac&&ac.n&&!PI.some(i=>i.tipo==='listado'))return ac.n;for(const it of PI)if(it.tipo==='clientes'){const x=it.cli.find(y=>y.c===c);if(x)return x.nom}const p=((PI.find(i=>i.tipo==='listado')||{}).pos||(LL()||{}).pos||[]).find(q=>q.c===c);return p?p.n:''}
 function pintarRev(){
@@ -1750,8 +1750,8 @@ function pintarRev(){
       O=O||opts();
       h='<span class="pl w">Movimientos</span>';
       d=`<b>${it.mv.length}</b> movimientos${it.mv.length?`, del <b>${fd(it.mv[it.mv.length-1].f)}</b> al <b>${fd(it.mv[0].f)}</b>`:''}. ${it.auto==='elegido'?'Va a la ficha del cliente elegido.':it.auto==='archivo'?'Asignado por el número en el nombre del archivo.':it.auto==='cartera'?'Asignado comparando las compras con la cartera del listado. Revisalo.':'El archivo no trae el comitente: elegí a qué cliente corresponde.'}`;
-      const sg=it.sug.map(s=>s.c);
-      a=`<span class="lbl">Cliente</span><select data-i="${i}" class="ma" style="min-width:320px"><option value="">— Elegir cliente —</option>${sg.length?`<optgroup label="Sugeridos por cartera">${it.sug.map(s=>`<option value="${s.c}" ${s.c===it.asig?'selected':''}>${esc(nombreDe(s.c))} · ${s.c} · ${Math.round(s.s*100)}%</option>`).join('')}</optgroup>`:''}<optgroup label="Todos">${O.filter(o=>!sg.includes(o.c)).map(o=>`<option value="${o.c}" ${o.c===it.asig?'selected':''}>${esc(o.n)} · ${o.c}</option>`).join('')}</optgroup></select>`;
+      const sg=(it.sug||[]).map(s=>s.c);
+      a=`<span class="lbl">Cliente</span><select data-i="${i}" class="ma" style="min-width:320px"><option value="">— Elegir cliente —</option>${sg.length?`<optgroup label="Sugeridos por cartera">${(it.sug||[]).map(s=>`<option value="${s.c}" ${s.c===it.asig?'selected':''}>${esc(nombreDe(s.c))} · ${s.c} · ${Math.round(s.s*100)}%</option>`).join('')}</optgroup>`:''}<optgroup label="Todos">${O.filter(o=>!sg.includes(o.c)).map(o=>`<option value="${o.c}" ${o.c===it.asig?'selected':''}>${esc(o.n)} · ${o.c}</option>`).join('')}</optgroup></select>`;
     }else if(it.tipo==='actividad'){
       const A=Object.values(it.act),nl=A.filter(a=>!a.log).length,no=A.filter(a=>a.log&&!a.op).length;
       h='<span class="pl g">Actividad de cuentas</span>';
@@ -1763,7 +1763,7 @@ function pintarRev(){
       const nr=it.bal.filter(r=>R?r.tm==='No Realizado':true).length,no=R?it.bal.filter(r=>r.tm==='Orden').length:0,ni=R?it.bal.filter(r=>/cup|divid/i.test(r.tm)).length:0;
       d=`${R?`<b>${no}</b> operaciones cerradas, <b>${nr}</b> lotes abiertos y <b>${ni}</b> cupones y dividendos, con el MEP de cada fecha.`:`<b>${nr}</b> lotes abiertos con su costo y el MEP del día de compra.`} Al ${fd(it.f)}. ${it.auto==='elegido'?'Va a la ficha del cliente elegido.':it.auto==='archivo'?'Asignado por el número en el nombre del archivo.':it.auto==='cartera'?'Asignado comparando las cantidades con el listado. Revisalo.':'El archivo no trae el comitente: elegí a qué cliente corresponde.'}`;
       const sg=(it.sug||[]).map(s=>s.c);
-      a=`<span class="lbl">Cliente</span><select data-i="${i}" class="ma" style="min-width:320px"><option value="">— Elegir cliente —</option>${sg.length?`<optgroup label="Sugeridos por cartera">${it.sug.map(s=>`<option value="${s.c}" ${s.c===it.asig?'selected':''}>${esc(nombreDe(s.c))} · ${s.c} · ${Math.round(s.s*100)}%</option>`).join('')}</optgroup>`:''}<optgroup label="Todos">${O.filter(o=>!sg.includes(o.c)).map(o=>`<option value="${o.c}" ${o.c===it.asig?'selected':''}>${esc(o.n)} · ${o.c}</option>`).join('')}</optgroup></select>`;
+      a=`<span class="lbl">Cliente</span><select data-i="${i}" class="ma" style="min-width:320px"><option value="">— Elegir cliente —</option>${sg.length?`<optgroup label="Sugeridos por cartera">${(it.sug||[]).map(s=>`<option value="${s.c}" ${s.c===it.asig?'selected':''}>${esc(nombreDe(s.c))} · ${s.c} · ${Math.round(s.s*100)}%</option>`).join('')}</optgroup>`:''}<optgroup label="Todos">${O.filter(o=>!sg.includes(o.c)).map(o=>`<option value="${o.c}" ${o.c===it.asig?'selected':''}>${esc(o.n)} · ${o.c}</option>`).join('')}</optgroup></select>`;
     }else if(it.tipo==='err'){h='<span class="pl r">Error</span>';d=esc(it.msg)}
     else if(it.tipo==='zona'){h='<span class="pl w">Zona equivocada</span>';d=esc(it.msg)}
     else{h='<span class="pl r">No reconocido</span>';d='No parece ser la planilla de clientes, el Listado de Cuentas, la actividad de cuentas, un Excel de movimientos ni los resúmenes de Realizado o Posición final. Se va a ignorar.'}
