@@ -445,21 +445,22 @@ function lineSvg(S,k,fmt,col){
   if(S.length<2)return'';const W=520,H=120,v=S.map(s=>s[k]),mn=Math.min(...v),mx=Math.max(...v),r=mx-mn||1,X=i=>12+i*(W-24)/(S.length-1),Y=y=>H-18-(y-mn)/r*(H-36);
   return`<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;height:auto"><polyline fill="none" stroke="${col}" stroke-width="2" points="${S.map((s,i)=>X(i)+','+Y(s[k])).join(' ')}"/>${S.map((s,i)=>`<circle cx="${X(i)}" cy="${Y(s[k])}" r="3" fill="${col}"/>`).join('')}<text x="12" y="${H-3}" fill="#8d99bc" font-size="10">${fd(S[0].f)}</text><text x="${W-12}" y="${H-3}" fill="#8d99bc" font-size="10" text-anchor="end">${fd(S[S.length-1].f)}</text><text x="${W-12}" y="12" fill="#fff" font-size="11" text-anchor="end">${fmt(v[v.length-1])}</text></svg>`;
 }
+const PRF={Conservador:{n:7,b:1.0},Moderado:{n:6.5,b:1.3},Agresivo:{n:0,b:99}};
 function dondeMirar(){
   const B=[],A=[];if(!MK||!MK.onv)return{B,A};
   const C=(MK.onc||[]).filter(z=>/barata/i.test(z.e)),OW=(MK.ow||[]).filter(t=>MK.rvn[t]).sort((a,b)=>MK.rvn[b].n-MK.rvn[a].n);
-  for(const x of filas()){const ten=new Set(x.ps.map(p=>(p.t||'').toUpperCase()));
+  for(const x of filas()){const ten=new Set(x.ps.map(p=>(p.t||'').toUpperCase())),pf=(x.f&&x.f.perfil)||'',R=PRF[pf]||PRF.Moderado;
     for(const p of x.ps){const t=(p.t||'').toUpperCase(),o=MK.onv[t];
-      if(o&&/cara/i.test(o.e)&&p.a>=300){const al=C.filter(z=>z.tp!==o.tp&&Math.abs(z.dur-o.dur)<=1.5&&z.n>=o.n-0.3&&z.tir-o.tir>=0.4&&(z.tir-o.tir)*Math.min(z.dur,o.dur)>=1.2).sort((a,b)=>(b.tir-b.n*0)-(a.tir-a.n*0));if(al.length)B.push({c:x.c,t,a:p.a,o,b:al[0]})}
-      const r=MK.rvn[t];if(r&&r.n<6&&p.a>=200){const al=OW.filter(z=>!ten.has(z)).slice(0,2);A.push({c:x.c,t,a:p.a,r,al})}}}
+      if(o&&/cara/i.test(o.e)&&p.a>=300){const al=C.filter(z=>z.tp!==o.tp&&Math.abs(z.dur-o.dur)<=1.5&&z.n>=Math.max(o.n-0.3,R.n)&&z.tir-o.tir>=0.4&&(z.tir-o.tir)*Math.min(z.dur,o.dur)>=1.2).sort((a,b)=>b.tir-a.tir);if(al.length)B.push({c:x.c,pf,t,a:p.a,o,b:al[0]})}
+      const r=MK.rvn[t];if(r&&r.n<6&&p.a>=200){const al=OW.filter(z=>!ten.has(z)&&(MK.rvn[z].b==null||MK.rvn[z].b<=R.b)).slice(0,2);A.push({c:x.c,pf,t,a:p.a,r,al})}}}
   B.sort((a,b)=>b.a-a.a);A.sort((a,b)=>b.a-a.a);return{B,A};
 }
 function vDonde(){
   const{B,A}=dondeMirar();if(!B.length&&!A.length)return'';
   const p1=n=>(+n).toFixed(1).replace('.',','),tb=(h,rows)=>`<div class="dmc"><h3>${h}</h3>${rows}</div>`;
-  const rb=B.length?`<div class="tw"><table><thead><tr><th>Cliente</th><th>Tiene</th><th>Rotar a</th></tr></thead><tbody>${B.slice(0,8).map(z=>`<tr data-c="${z.c}"><td class="l"><b>${esc(nomC(z.c))}</b><span class="m" style="display:block">US$ ${nf(z.a)}</span></td><td class="l">${esc(z.o.tp)} <span class="pl r">${esc(z.o.e)}</span> ${p1(z.o.tir)}%</td><td class="l">${esc(z.b.tp)} <span class="pl g">${esc(z.b.e)}</span><br>${p1(z.b.tir)}% <em class="up" style="font-style:normal">+${p1(z.b.tir-z.o.tir)} pp</em></td></tr>`).join('')}</tbody></table></div>${B.length>8?`<p class="lead">y ${B.length-8} más</p>`:''}`:'<div class="empty">Ningún cliente tiene bonos caros con una alternativa que pague la comisión.</div>';
-  const ra=A.length?`<div class="tw"><table><thead><tr><th>Cliente</th><th>Tiene</th><th>Ideas</th></tr></thead><tbody>${A.slice(0,8).map(z=>`<tr data-c="${z.c}"><td class="l"><b>${esc(nomC(z.c))}</b><span class="m" style="display:block">US$ ${nf(z.a)}</span></td><td class="l">${esc(z.t)} <span class="pl r">nota ${p1(z.r.n)}</span></td><td class="l">${z.al.map(t=>esc(t)+' <span class="pl g">'+p1(MK.rvn[t].n)+'</span>').join('<br>')||'—'}</td></tr>`).join('')}</tbody></table></div>${A.length>8?`<p class="lead">y ${A.length-8} más</p>`:''}`:'<div class="empty">Ningún cliente tiene acciones con nota baja.</div>';
-  return`<h2>Dónde mirar <span>· posiciones de tus clientes que los analizadores marcan para revisar</span></h2><div class="dmg">${tb('Bonos caros para rotar',rb)}${tb('Acciones con nota baja',ra)}</div><p class="lead" style="margin-top:6px">Bonos: solo aparecen si hay una alternativa barata, de plazo parecido y empresa igual o más sólida, cuya mejora de tasa paga la comisión de ida y vuelta. Acciones: nota general menor a 6 en MR Renta Variable; las ideas salen del modelo (sobreponderar) y que el cliente no tenga.</p>`;
+  const rb=B.length?`<div class="tw"><table><thead><tr><th>Cliente</th><th>Tiene</th><th>Rotar a</th></tr></thead><tbody>${B.slice(0,8).map(z=>`<tr data-c="${z.c}"><td class="l"><b>${esc(nomC(z.c))}</b><span class="m" style="display:block">US$ ${nf(z.a)} · ${z.pf?esc(z.pf):'<span style="color:#e3b23c">sin perfil</span>'}</span></td><td class="l">${esc(z.o.tp)} <span class="pl r">${esc(z.o.e)}</span> ${p1(z.o.tir)}%</td><td class="l">${esc(z.b.tp)} <span class="pl g">${esc(z.b.e)}</span><br>${p1(z.b.tir)}% <em class="up" style="font-style:normal">+${p1(z.b.tir-z.o.tir)} pp</em></td></tr>`).join('')}</tbody></table></div>${B.length>8?`<p class="lead">y ${B.length-8} más</p>`:''}`:'<div class="empty">Ningún cliente tiene bonos caros con una alternativa que pague la comisión.</div>';
+  const ra=A.length?`<div class="tw"><table><thead><tr><th>Cliente</th><th>Tiene</th><th>Ideas</th></tr></thead><tbody>${A.slice(0,8).map(z=>`<tr data-c="${z.c}"><td class="l"><b>${esc(nomC(z.c))}</b><span class="m" style="display:block">US$ ${nf(z.a)} · ${z.pf?esc(z.pf):'<span style="color:#e3b23c">sin perfil</span>'}</span></td><td class="l">${esc(z.t)} <span class="pl r">nota ${p1(z.r.n)}</span></td><td class="l">${z.al.map(t=>esc(t)+' <span class="pl g">'+p1(MK.rvn[t].n)+'</span>').join('<br>')||'—'}</td></tr>`).join('')}</tbody></table></div>${A.length>8?`<p class="lead">y ${A.length-8} más</p>`:''}`:'<div class="empty">Ningún cliente tiene acciones con nota baja.</div>';
+  return`<h2>Dónde mirar <span>· posiciones de tus clientes que los analizadores marcan para revisar</span></h2><div class="dmg">${tb('Bonos caros para rotar',rb)}${tb('Acciones con nota baja',ra)}</div><p class="lead" style="margin-top:6px">Bonos: solo aparecen si hay una alternativa barata, de plazo parecido y empresa igual o más sólida, cuya mejora de tasa paga la comisión de ida y vuelta. Acciones: nota general menor a 6 en MR Renta Variable; las ideas salen del modelo (sobreponderar) y que el cliente no tenga. Según el perfil de la ficha: conservador, solo bonos de empresas con nota 7 o más y acciones que se mueven como el mercado o menos (beta hasta 1); moderado, nota 6,5 o más y beta hasta 1,3; agresivo, sin límite. Sin perfil cargado se toma como moderado.</p>`;
 }
 function vSem(){
   const el=$('#vsem'),L=LL(),t0=hoy();
@@ -946,11 +947,11 @@ async function bajarJ(u){const r=await fetch(u,{cache:'no-store'});if(!r.ok)thro
 async function cargarMk(force){
   if(mkBusy)return;
   if(!MK){try{MK=await iget('mkt')}catch(_){}}
-  if(MK&&MK.v===8&&!force&&Date.now()-MK.t<6*3600e3)return;
+  if(MK&&MK.v===9&&!force&&Date.now()-MK.t<6*3600e3)return;
   mkBusy=true;mkErr='';if(vista==='pan')vPan();
   try{
     const[ix,on,fl,ma,em,et,se,hi,pmj]=await Promise.all([bajarJ(RFU+'indice.json'),bajarJ(RFU+'ons.json'),bajarJ(RFU+'flujos.json'),bajarJ(RFU+'macro.json'),bajarJ(RVU+'empresas.json'),bajarJ(RVU+'etfs.json'),bajarJ(RVU+'series.json'),bajarJ(RFU+'historial.json').catch(()=>null),bajarJ(RVU+'precios_mensuales.json').catch(()=>null)]);
-    const m={v:8,onv:{},onc:[],rvn:{},ow:[],pm:null,hist:{},hk:{},fa:{},mo:{},t:Date.now(),onm:{},sob:[],fl:{},emp:{},etf:{},ser:{},nm:{}};
+    const m={v:9,onv:{},onc:[],rvn:{},ow:[],pm:null,hist:{},hk:{},fa:{},mo:{},t:Date.now(),onm:{},sob:[],fl:{},emp:{},etf:{},ser:{},nm:{}};
     m.idx=serie(ix.ons).map(r=>[r[0],+r[1]]);m.sidx=serie(ix.soberanos).map(r=>[r[0],+r[1]]);
     m.cer=serie(ma.cer).map(r=>[r[0],+r[1]]);{const ip=serie(ma.inflacion_mensual).filter(r=>r&&r[0]&&isFinite(+r[1]));if(ip.length){const out=[],dm=(y,mo)=>new Date(Date.UTC(y,mo,0)).getUTCDate(),hoyS=new Date().toISOString().slice(0,10);let lv=1,[y,mo]=ip[0][0].split('-').map(Number),i=0,last=+ip[ip.length-1][1];m.ipcUlt=ip[ip.length-1][0];while(true){const key=y+'-'+String(mo).padStart(2,'0');if(key+'-01'>hoyS)break;const r=(i<ip.length&&ip[i][0]===key?+ip[i][1]:last)/100,n=dm(y,mo);for(let d=1;d<=n;d++){const f=key+'-'+String(d).padStart(2,'0');if(f>hoyS)break;out.push([f,lv*Math.pow(1+r,(d-1)/n)])}lv*=1+r;if(i<ip.length&&ip[i][0]===key)i++;mo++;if(mo>12){mo=1;y++}}m.ipc=out}}if(!m.cer.length&&m.ipc)m.cer=m.ipc;m.mep=serie(ma.dolar_mep).map(r=>[r[0],+r[1]]);
     m.fRF=(ix.actualizado&&ix.actualizado.precios)||(m.idx.length?m.idx[m.idx.length-1][0]:'');
@@ -963,7 +964,7 @@ async function cargarMk(force){
     for(const it of on.ons||[]){const ts=tks(it),hk=ts.find(x=>hs[x]);if(!hk)continue;if(!m.hist[hk])m.hist[hk]=hs[hk].filter(r=>r[0]>='2024-01-01');for(const t of ts)m.hk[t]=hk}
     for(const it of on.soberanos||[]){const ts=tks(it);const k=flOf(ts);for(const t of ts){m.sob.push(t);if(k)m.onm[t]=k}}
     for(const k in flk){const pg=flk[k].pagos||[];m.fl[k]=pg.filter(p=>p.cupon>0).map(p=>[p.fecha,+p.cupon]);m.fa[k]=pg.filter(p=>p.cupon>0||p.amortizacion>0).map(p=>[p.fecha,+p.cupon||0,+p.amortizacion||0]);m.mo[k]=flk[k].moneda_pago||''}
-    for(const e of em.empresas||[]){const t=(e.ticker_byma||e.byma||'').toUpperCase();if(t){m.emp[t]=e.grupo==='tecnologia'?'tec':'acc';if(e.nombre)m.nm[t]=e.nombre;if(e.notas&&e.notas.general!=null)m.rvn[t]={n:+e.notas.general,tn:+e.notas.tendencia||0,nm:e.nombre||t}}}
+    for(const e of em.empresas||[]){const t=(e.ticker_byma||e.byma||'').toUpperCase();if(t){m.emp[t]=e.grupo==='tecnologia'?'tec':'acc';if(e.nombre)m.nm[t]=e.nombre;if(e.notas&&e.notas.general!=null)m.rvn[t]={n:+e.notas.general,tn:+e.notas.tendencia||0,nm:e.nombre||t,b:e.riesgo&&isFinite(+e.riesgo.beta)?+e.riesgo.beta:null}}}
     try{const tx=await(await fetch(RVU+'modelo.csv',{cache:'no-store'})).text();for(const ln of tx.split(/\r?\n/).slice(1)){const c=ln.split(',');if(c[1]==='OW'&&!c[5])m.ow.push(c[0].toUpperCase())}}catch(_){}
     for(const e of et.etfs||[]){const t=(e.ticker_byma||'').toUpperCase();if(t){m.etf[t]={b:e.benchmark,us:(e.ticker_us||t).toUpperCase(),g:e.grupo,rn:+e.ratio_num||0};if(e.nombre)m.nm[t]=e.nombre}}
     m.fechas=se.fechas||[];m.canje=se.canje||[];m.fRV=m.fechas.length?m.fechas[m.fechas.length-1]:'';
